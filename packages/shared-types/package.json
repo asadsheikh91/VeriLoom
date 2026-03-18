@@ -1,0 +1,14 @@
+{
+  "name": "@skillproof/shared-types",
+  "version": "1.0.0",
+  "private": false,
+  "description": "Shared TypeScript types and API contracts for SkillProof",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "eslint \"src/**/*.{ts,tsx}\"",
+    "test": "echo \"No tests for shared-types yet\""
+  },
+  "license": "MIT"
+}

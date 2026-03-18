@@ -1,0 +1,16 @@
+import type { Role } from './roles';
+
+export type Permission =
+  | 'VIEW_TASKS'
+  | 'SUBMIT_WORK'
+  | 'VIEW_CANDIDATES'
+  | 'MANAGE_TASKS'
+  | 'MANAGE_USERS'
+  | 'VIEW_ANALYTICS';
+
+export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
+  INDIVIDUAL: ['VIEW_TASKS', 'SUBMIT_WORK'],
+  COMPANY: ['VIEW_TASKS', 'VIEW_CANDIDATES', 'VIEW_ANALYTICS'],
+  ADMIN: ['VIEW_TASKS', 'SUBMIT_WORK', 'VIEW_CANDIDATES', 'MANAGE_TASKS', 'MANAGE_USERS', 'VIEW_ANALYTICS']
+};
+

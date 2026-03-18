@@ -1,0 +1,281 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  INDIVIDUAL
+  COMPANY
+  ADMIN
+}
+
+enum TaskDifficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum TaskStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum SubmissionStatus {
+  IN_PROGRESS
+  SUBMITTED
+  WITHDRAWN
+}
+
+enum EvaluationStatus {
+  PENDING
+  COMPLETED
+}
+
+enum SkillVerificationLevel {
+  UNVERIFIED
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum SubmissionAssetKind {
+  FILE
+  LINK
+  SCREENSHOT
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  passwordHash String
+  role         UserRole @default(INDIVIDUAL)
+  isVerified   Boolean  @default(false)
+
+  individualProfile IndividualProfile?
+  companyProfile    CompanyProfile?
+  submissions       Submission[]
+  evaluationsGiven  Evaluation[]       @relation("EvaluationEvaluator")
+  evaluationAnswers EvaluationAnswer[]
+  skillProfiles     SkillProfile[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model IndividualProfile {
+  id           String  @id @default(uuid()) @db.Uuid
+  userId       String  @unique @db.Uuid
+  fullName     String
+  headline     String?
+  bio          String?
+  githubUrl    String?
+  portfolioUrl String?
+  linkedinUrl  String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model CompanyProfile {
+  id          String  @id @default(uuid()) @db.Uuid
+  userId      String  @unique @db.Uuid
+  companyName String
+  website     String?
+  industry    String?
+  description String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model SkillTrack {
+  id          String  @id @default(uuid()) @db.Uuid
+  title       String
+  slug        String  @unique
+  description String?
+
+  tasks         Task[]
+  skillProfiles SkillProfile[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([slug])
+}
+
+model Task {
+  id             String         @id @default(uuid()) @db.Uuid
+  trackId        String         @db.Uuid
+  title          String
+  slug           String
+  description    String
+  difficulty     TaskDifficulty @default(BEGINNER)
+  instructions   String
+  expectedOutput String?
+  status         TaskStatus     @default(DRAFT)
+
+  track          SkillTrack            @relation(fields: [trackId], references: [id], onDelete: Restrict)
+  submissions    Submission[]
+  rubricCriteria TaskRubricCriterion[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([trackId, slug])
+  @@index([trackId])
+  @@index([status])
+}
+
+model TaskRubricCriterion {
+  id          String @id @default(uuid()) @db.Uuid
+  taskId      String @db.Uuid
+  order       Int
+  title       String
+  description String?
+  maxScore    Int
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([taskId, order])
+  @@index([taskId])
+}
+
+model Submission {
+  id            String           @id @default(uuid()) @db.Uuid
+  taskId        String           @db.Uuid
+  userId        String           @db.Uuid
+  attemptNumber Int
+  repoUrl       String?
+  explanation   String?
+  status        SubmissionStatus @default(IN_PROGRESS)
+  startedAt     DateTime?
+  submittedAt   DateTime?
+
+  task       Task            @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  user       User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  assets     SubmissionAsset[]
+  evaluation Evaluation?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([taskId, userId, attemptNumber])
+  @@index([userId])
+  @@index([taskId])
+  @@index([status])
+}
+
+model SubmissionAsset {
+  id           String              @id @default(uuid()) @db.Uuid
+  submissionId String              @db.Uuid
+  kind         SubmissionAssetKind @default(FILE)
+  url          String
+  filename     String?
+  mimeType     String?
+  sizeBytes    Int?
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([submissionId])
+}
+
+model Evaluation {
+  id           String           @id @default(uuid()) @db.Uuid
+  submissionId String           @unique @db.Uuid
+  evaluatorId  String?          @db.Uuid
+  status       EvaluationStatus @default(PENDING)
+  windowStart  DateTime?
+  windowEnd    DateTime?
+  finalizedAt  DateTime?
+  submissionScore Int?
+  answersScore    Int?
+  finalScore      Int?
+  feedbackSummary String?
+  /// Rubric-based integer points; TaskRubricCriterion.maxScore is Int. Keep Int unless product requires fractional scores.
+  score        Int?
+  feedback     String?
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  evaluator  User?      @relation("EvaluationEvaluator", fields: [evaluatorId], references: [id], onDelete: SetNull)
+  questions  EvaluationQuestion[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([evaluatorId])
+  @@index([status])
+}
+
+model EvaluationQuestion {
+  id           String @id @default(uuid()) @db.Uuid
+  evaluationId String @db.Uuid
+  order        Int
+  prompt       String
+
+  evaluation Evaluation @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+  answers    EvaluationAnswer[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([evaluationId, order])
+  @@index([evaluationId])
+}
+
+model EvaluationAnswer {
+  id         String   @id @default(uuid()) @db.Uuid
+  questionId String   @db.Uuid
+  userId     String   @db.Uuid
+  answer     String
+  score      Int?
+  feedback   String?
+
+  question EvaluationQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([questionId, userId])
+  @@index([userId])
+  @@index([questionId])
+}
+
+model SkillProfile {
+  id                  String                 @id @default(uuid()) @db.Uuid
+  userId              String                 @db.Uuid
+  trackId             String                 @db.Uuid
+  verifiedLevel       SkillVerificationLevel @default(UNVERIFIED)
+  averageScore        Decimal?               @db.Decimal(5, 2)
+  completedTaskCount  Int                    @default(0)
+  lastEvaluatedAt     DateTime?
+
+  user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  track SkillTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, trackId])
+  @@index([trackId])
+  @@index([userId])
+}
+
