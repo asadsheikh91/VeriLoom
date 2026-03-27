@@ -1,7 +1,7 @@
 export const ROUTES = {
   home: '/',
-  login: '/login',
-  register: '/register',
+  login: '/sign-in',
+  register: '/sign-up',
   dashboard: '/dashboard',
   tasks: '/tasks',
   submissions: '/submissions',

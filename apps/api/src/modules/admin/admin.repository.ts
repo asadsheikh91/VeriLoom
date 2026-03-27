@@ -9,9 +9,9 @@ export const adminRepository = {
       },
       select: {
         id: true,
-        email: true,
+        clerkUserId: true,
+        username: true,
         role: true,
-        isVerified: true,
         createdAt: true,
         updatedAt: true,
         individualProfile: { select: { fullName: true, headline: true } },
@@ -28,9 +28,9 @@ export const adminRepository = {
       where: { id: userId },
       select: {
         id: true,
-        email: true,
+        clerkUserId: true,
+        username: true,
         role: true,
-        isVerified: true,
         createdAt: true,
         updatedAt: true,
         individualProfile: true,
@@ -87,7 +87,8 @@ export const adminRepository = {
             user: {
               select: {
                 id: true,
-                email: true,
+                clerkUserId: true,
+                username: true,
                 role: true,
                 individualProfile: { select: { fullName: true, headline: true } }
               }

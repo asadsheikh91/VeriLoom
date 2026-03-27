@@ -19,7 +19,8 @@ export const companyRepository = {
         user: {
           select: {
             id: true,
-            email: true,
+            clerkUserId: true,
+            username: true,
             role: true,
             individualProfile: {
               select: {
@@ -42,7 +43,8 @@ export const companyRepository = {
       where: { id: userId },
       select: {
         id: true,
-        email: true,
+        clerkUserId: true,
+        username: true,
         role: true,
         individualProfile: {
           select: {

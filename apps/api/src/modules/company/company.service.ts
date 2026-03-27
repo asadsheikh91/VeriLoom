@@ -8,7 +8,8 @@ import { deriveSkillVerifiedLevel } from '../../utils/skill-verification';
 type CandidateListItem = {
   user: {
     id: string;
-    email: string;
+    clerkUserId: string;
+    username: string | null;
     fullName: string | null;
     headline: string | null;
     githubUrl: string | null;
@@ -104,7 +105,8 @@ export const companyService = {
       out.push({
         user: {
           id: p.user.id,
-          email: p.user.email,
+          clerkUserId: p.user.clerkUserId,
+          username: p.user.username,
           fullName: p.user.individualProfile?.fullName ?? null,
           headline: p.user.individualProfile?.headline ?? null,
           githubUrl: p.user.individualProfile?.githubUrl ?? null,
@@ -169,7 +171,8 @@ export const companyService = {
     return {
       candidate: {
         id: user.id,
-        email: user.email,
+        clerkUserId: user.clerkUserId,
+        username: user.username,
         profile: user.individualProfile
           ? {
               fullName: user.individualProfile.fullName,

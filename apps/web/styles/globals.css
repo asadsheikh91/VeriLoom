@@ -1,11 +1,132 @@
-html,
-body {
-  padding: 0;
-  margin: 0;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --surface: #f8fcef;
+    --elevated: #ffffff;
+    --muted-bg: #f4fbdf;
+    --soft-bg: #fbfef4;
+    --fg: #1a1a1a;
+    --fg-muted: #4b5563;
+    --fg-subtle: #6b7280;
+    --fg-nav: #26311e;
+    --fg-pill: #4a5d2d;
+    --fg-banner: #3e4a2e;
+    --border: #e5e7eb;
+    --border-strong: #dce6bb;
+    --border-soft: #ecf0df;
+    --border-tint: #eef2e4;
+    --border-badge: #dde8b5;
+    --brand: #7ac943;
+    --brand-hover: #5fa52e;
+    --brand-fg: #ffffff;
+    --brand-soft: #ecf8d0;
+    --brand-softer: #f2fadb;
+    --brand-muted: #6daf30;
+    --brand-ink: #426922;
+    --brand-chip-bg: #f6fde7;
+    --brand-icon: #6aa936;
+    --brand-icon-2: #6caa32;
+    --brand-check: #70b734;
+    --brand-label: #618d2a;
+    --brand-pill-text: #5b7e2f;
+    --logo-bg: #1a1a1a;
+    --logo-fg: #c7f36b;
+    --danger: #dc2626;
+    --progress: #a3e635;
+    --ring: #7ac943;
+  }
+
+  .dark {
+    --surface: #0c0f0a;
+    --elevated: #141a12;
+    --muted-bg: #1a2218;
+    --soft-bg: #161c14;
+    --fg: #f3f4f1;
+    --fg-muted: #a3ada0;
+    --fg-subtle: #8a9388;
+    --fg-nav: #d4dccf;
+    --fg-pill: #c8d9b8;
+    --fg-banner: #b8c9a8;
+    --border: #2a3328;
+    --border-strong: #3d4a38;
+    --border-soft: #2a3328;
+    --border-tint: #2f3a2c;
+    --border-badge: #3d4a38;
+    --brand: #8fd955;
+    --brand-hover: #7ac943;
+    --brand-fg: #0c0f0a;
+    --brand-soft: #1f2e18;
+    --brand-softer: #1a2615;
+    --brand-muted: #9fe060;
+    --brand-ink: #c8e8a8;
+    --brand-chip-bg: #1f2e18;
+    --brand-icon: #8fd955;
+    --brand-icon-2: #8fd955;
+    --brand-check: #8fd955;
+    --brand-label: #b8e890;
+    --brand-pill-text: #c8e8a8;
+    --logo-bg: #0a0d08;
+    --logo-fg: #d4f87a;
+    --danger: #f87171;
+    --progress: #a3e635;
+    --ring: #8fd955;
+  }
+
+  html {
+    @apply antialiased scroll-smooth;
+  }
+
+  body {
+    @apply min-h-screen bg-surface text-fg;
+  }
+
+  ::selection {
+    background-color: var(--brand-soft);
+    color: var(--fg);
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-surface;
+  }
 }
 
-* {
-  box-sizing: border-box;
+/* Marketing hero: gradient tuned per color mode */
+.skillproof-hero-bg {
+  background: radial-gradient(
+    circle at top,
+    #e8f9b9 0%,
+    #c7f36b 42%,
+    #eef9c9 78%,
+    #f8fcef 100%
+  );
 }
 
+.dark .skillproof-hero-bg {
+  background: radial-gradient(
+    circle at top,
+    #1f2a18 0%,
+    #151c12 45%,
+    #0c0f0a 100%
+  );
+}
+
+.skillproof-cta-banner {
+  background: radial-gradient(circle at top, #f4fbdd 0%, #e8f9b9 45%, #d9f18f 100%);
+}
+
+.dark .skillproof-cta-banner {
+  background: radial-gradient(circle at top, #1a2218 0%, #142018 45%, #0f1810 100%);
+}
+
+@layer components {
+  .input-skill {
+    @apply mt-1 w-full rounded-xl border border-border bg-elevated px-3 py-2 text-sm text-fg shadow-sm transition-colors placeholder:text-fg-subtle focus:border-brand focus:ring-2 focus:ring-brand;
+  }
+
+  .label-skill {
+    @apply block text-sm font-medium text-fg-muted;
+  }
+}

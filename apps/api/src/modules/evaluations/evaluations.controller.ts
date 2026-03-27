@@ -1,6 +1,5 @@
-import type { UserRole } from '@prisma/client';
 import type { Request, Response } from 'express';
-import { ok, fail } from '../../utils/responses';
+import { ok } from '../../utils/responses';
 import { evaluationsService } from './evaluations.service';
 import type {
   GenerateQuestionsBody,
@@ -8,107 +7,82 @@ import type {
   StartEvaluationBody,
   SubmitAnswersBody
 } from './evaluations.validation';
+import type { UserRole } from '@prisma/client';
+import {
+  requireLocalUserIdWithOptionalRole,
+  requireUserAndRole
+} from '../../auth/request-access';
 
-type AuthReq = Request & { auth?: { userId: string; role: UserRole } };
-type ValidatedReq = Request & {
-  auth?: { userId: string; role: UserRole };
-  validated?: { body?: unknown; params?: unknown };
+type AuthContext = {
+  userId: string;
+  role: UserRole;
 };
 
-export const startEvaluation = async (req: ValidatedReq, res: Response) => {
-  const auth = req.auth;
-  if (!auth?.userId || !auth?.role) {
-    fail(res, 401, 'Unauthorized', { code: 'UNAUTHORIZED' });
-    return;
-  }
+type LooseAuthContext = {
+  userId: string;
+  role: UserRole | undefined;
+};
+
+const getAuthContext = (req: Request): AuthContext => requireUserAndRole(req);
+
+const getLooseAuthContext = (req: Request): LooseAuthContext =>
+  requireLocalUserIdWithOptionalRole(req);
+
+export const startEvaluation = async (req: Request, res: Response): Promise<void> => {
   const body = (req.validated?.body ?? req.body) as StartEvaluationBody;
+  const auth = getAuthContext(req);
+
   const result = await evaluationsService.startEvaluation(auth.userId, auth.role, body);
   ok(res, result, 201);
 };
 
-export const getEvaluationBySubmission = async (req: AuthReq, res: Response) => {
-  const auth = req.auth;
-  if (!auth?.userId || !auth?.role) {
-    fail(res, 401, 'Unauthorized', { code: 'UNAUTHORIZED' });
-    return;
-  }
-  const submissionId = (req.params as { submissionId?: string }).submissionId;
-  if (!submissionId) {
-    fail(res, 400, 'Missing submissionId', { code: 'BAD_REQUEST' });
-    return;
-  }
-  const result = await evaluationsService.getEvaluationBySubmissionId(submissionId, {
-    userId: auth.userId,
-    role: auth.role
-  });
+export const getEvaluationBySubmission = async (req: Request, res: Response): Promise<void> => {
+  const submissionId = (req.validated?.params ?? req.params) as { submissionId: string };
+  const auth = getLooseAuthContext(req);
+
+  const result = await evaluationsService.getEvaluationBySubmissionId(submissionId.submissionId, auth);
   ok(res, result);
 };
 
-export const getQuestions = async (req: ValidatedReq, res: Response) => {
-  const auth = req.auth;
-  if (!auth?.userId || !auth?.role) {
-    fail(res, 401, 'Unauthorized', { code: 'UNAUTHORIZED' });
-    return;
-  }
+export const getQuestions = async (req: Request, res: Response): Promise<void> => {
   const params = (req.validated?.params ?? req.params) as { evaluationId: string };
-  const questions = await evaluationsService.listQuestions(params.evaluationId, {
-    userId: auth.userId,
-    role: auth.role
-  });
+  const auth = getLooseAuthContext(req);
+
+  const questions = await evaluationsService.listQuestions(params.evaluationId, auth);
   ok(res, questions);
 };
 
-export const submitAnswers = async (req: ValidatedReq, res: Response) => {
-  const auth = req.auth;
-  if (!auth?.userId || !auth?.role) {
-    fail(res, 401, 'Unauthorized', { code: 'UNAUTHORIZED' });
-    return;
-  }
+export const submitAnswers = async (req: Request, res: Response): Promise<void> => {
   const params = (req.validated?.params ?? req.params) as { evaluationId: string };
   const body = (req.validated?.body ?? req.body) as SubmitAnswersBody;
-  const result = await evaluationsService.submitAnswers(
-    params.evaluationId,
-    { userId: auth.userId, role: auth.role },
-    body
-  );
+  const auth = getAuthContext(req);
+
+  const result = await evaluationsService.submitAnswers(params.evaluationId, auth, body);
   ok(res, result);
 };
 
-export const finalizeEvaluation = async (req: ValidatedReq, res: Response) => {
-  const auth = req.auth;
-  if (!auth?.userId || !auth?.role) {
-    fail(res, 401, 'Unauthorized', { code: 'UNAUTHORIZED' });
-    return;
-  }
+export const finalizeEvaluation = async (req: Request, res: Response): Promise<void> => {
   const params = (req.validated?.params ?? req.params) as { evaluationId: string };
-  const evaluation = await evaluationsService.finalize(params.evaluationId, {
-    userId: auth.userId,
-    role: auth.role
-  });
+  const auth = getAuthContext(req);
+
+  const evaluation = await evaluationsService.finalize(params.evaluationId, auth);
   ok(res, evaluation);
 };
 
-export const generateQuestions = async (req: ValidatedReq, res: Response) => {
-  const auth = req.auth;
-  if (!auth?.userId || !auth?.role) {
-    fail(res, 401, 'Unauthorized', { code: 'UNAUTHORIZED' });
-    return;
-  }
+export const generateQuestions = async (req: Request, res: Response): Promise<void> => {
   const params = (req.validated?.params ?? req.params) as { evaluationId: string };
   const body = (req.validated?.body ?? req.body) as GenerateQuestionsBody;
+  const auth = getAuthContext(req);
+
   const questions = await evaluationsService.generateQuestions(params.evaluationId, auth, body);
   ok(res, questions);
 };
 
-export const scoreAnswers = async (req: ValidatedReq, res: Response) => {
-  const auth = req.auth;
-  if (!auth?.userId || !auth?.role) {
-    fail(res, 401, 'Unauthorized', { code: 'UNAUTHORIZED' });
-    return;
-  }
+export const scoreAnswers = async (req: Request, res: Response): Promise<void> => {
   const params = (req.validated?.params ?? req.params) as { evaluationId: string };
   const body = (req.validated?.body ?? req.body) as ScoreAnswersBody;
+  const auth = getAuthContext(req);
+
   const evaluation = await evaluationsService.scoreAnswers(params.evaluationId, auth, body);
   ok(res, evaluation);
 };
-

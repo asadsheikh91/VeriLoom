@@ -35,6 +35,7 @@ export const registerSubmissionsModuleRoutes = (app: Express) => {
   app.patch(
     '/api/submissions/me/:submissionId/submit',
     requireAuth,
+    requireRole('INDIVIDUAL', 'ADMIN'),
     validateRequest({ params: submissionIdParamsSchema }),
     asyncHandler(submitSubmission)
   );

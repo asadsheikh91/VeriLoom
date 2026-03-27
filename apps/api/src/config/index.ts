@@ -5,9 +5,9 @@ export const config = {
   port: env.PORT,
   corsOrigin: env.CORS_ORIGIN ?? '*',
   databaseUrl: env.DATABASE_URL,
-  jwt: {
-    secret: env.JWT_SECRET,
-    expiresIn: env.JWT_EXPIRES_IN
+  clerk: {
+    secretKey: env.CLERK_SECRET_KEY,
+    publishableKey: env.CLERK_PUBLISHABLE_KEY ?? ''
   },
   ai: {
     provider: env.AI_PROVIDER,
@@ -19,6 +19,14 @@ export const config = {
   api: {
     basePath: '/api',
     v1Path: '/api/v1'
+  },
+  bodyLimit: env.BODY_LIMIT ?? '256kb',
+  rateLimit: {
+    auth: {
+      windowMs: 15 * 60 * 1000,
+      max: 20,
+      message: 'Too many attempts'
+    }
   }
 } as const;
 

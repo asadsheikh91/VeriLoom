@@ -5,6 +5,11 @@ import { OpenAiProvider } from './openai.provider';
 
 let provider: AiProvider | null = null;
 
+/** Clears the cached provider instance (used by unit tests only). */
+export function resetAiProviderCache(): void {
+  provider = null;
+}
+
 export const aiService = {
   getProvider: (): AiProvider => {
     if (provider) return provider;

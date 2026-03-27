@@ -112,7 +112,7 @@ export const evaluationsService = {
 
   getEvaluationBySubmissionId: async (
     submissionId: string,
-    requester: { userId: string; role: UserRole }
+    requester: { userId: string; role: UserRole | undefined }
   ): Promise<{ evaluation: EvaluationDto; questions: EvaluationQuestionDto[] }> => {
     const evalRow = await evaluationsRepository.findBySubmissionId(submissionId);
     if (!evalRow) throw new ApiError('Evaluation not found', 404, { code: 'NOT_FOUND' });
@@ -132,7 +132,7 @@ export const evaluationsService = {
 
   listQuestions: async (
     evaluationId: string,
-    requester: { userId: string; role: UserRole }
+    requester: { userId: string; role: UserRole | undefined }
   ): Promise<EvaluationQuestionDto[]> => {
     const evalRow = await evaluationsRepository.findById(evaluationId);
     if (!evalRow) throw new ApiError('Evaluation not found', 404, { code: 'NOT_FOUND' });
@@ -274,12 +274,10 @@ export const evaluationsService = {
       (scoring.submissionScore * submissionWeight + scoring.answersScore * answersWeight) / weightSum
     );
 
-    await evaluationsRepository.updateAnswerScores({
+    const updated = await evaluationsRepository.updateScoringAndAnswerScores({
+      evaluationId,
       userId: submission.userId,
-      scores: scoring.answerScores
-    });
-
-    const updated = await evaluationsRepository.updateEvaluationScoring(evaluationId, {
+      answerScores: scoring.answerScores,
       submissionScore: scoring.submissionScore,
       answersScore: scoring.answersScore,
       finalScore,

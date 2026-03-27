@@ -24,14 +24,18 @@ type ValidatedRequest<S extends InputSchemas> = Request<
 
 export const validateRequest = <S extends InputSchemas>(schemas: S): RequestHandler => {
   return (req, _res, next) => {
-    const r = req as ValidatedRequest<S>;
-    r.validated = r.validated ?? {};
+    try {
+      const r = req as ValidatedRequest<S>;
+      r.validated = r.validated ?? {};
 
-    if (schemas.body) r.validated.body = schemas.body.parse(req.body) as never;
-    if (schemas.params) r.validated.params = schemas.params.parse(req.params) as never;
-    if (schemas.query) r.validated.query = schemas.query.parse(req.query) as never;
+      if (schemas.body) r.validated.body = schemas.body.parse(req.body) as never;
+      if (schemas.params) r.validated.params = schemas.params.parse(req.params) as never;
+      if (schemas.query) r.validated.query = schemas.query.parse(req.query) as never;
 
-    next();
+      next();
+    } catch (err) {
+      next(err);
+    }
   };
 };
 

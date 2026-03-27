@@ -17,11 +17,11 @@ export const adminService = {
     return {
       users: rows.map((u) => ({
         id: u.id,
-        email: u.email,
+        clerkUserId: u.clerkUserId,
+        username: u.username,
         role: u.role,
-        isVerified: u.isVerified,
         displayName:
-          u.individualProfile?.fullName ?? u.companyProfile?.companyName ?? null,
+          u.individualProfile?.fullName ?? u.companyProfile?.companyName ?? u.username ?? null,
         headline: u.individualProfile?.headline ?? null,
         createdAt: u.createdAt.toISOString(),
         updatedAt: u.updatedAt.toISOString()
@@ -40,9 +40,9 @@ export const adminService = {
     return {
       user: {
         id: u.id,
-        email: u.email,
+        clerkUserId: u.clerkUserId,
+        username: u.username,
         role: u.role,
-        isVerified: u.isVerified,
         createdAt: u.createdAt.toISOString(),
         updatedAt: u.updatedAt.toISOString()
       },

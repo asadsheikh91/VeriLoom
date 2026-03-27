@@ -164,6 +164,38 @@ export const evaluationsRepository = {
     });
   },
 
+  /** Atomically update answer scores and evaluation scoring to avoid partial state on failure. */
+  updateScoringAndAnswerScores: async (input: {
+    evaluationId: string;
+    userId: string;
+    answerScores: Array<{ questionId: string; score: number; feedback: string }>;
+    submissionScore: number;
+    answersScore: number;
+    finalScore: number;
+    feedbackSummary: string;
+  }) => {
+    return prisma.$transaction(async (tx) => {
+      for (const s of input.answerScores) {
+        await tx.evaluationAnswer.update({
+          where: { questionId_userId: { questionId: s.questionId, userId: input.userId } },
+          data: { score: s.score, feedback: s.feedback }
+        });
+      }
+      const updated = await tx.evaluation.update({
+        where: { id: input.evaluationId },
+        data: {
+          submissionScore: input.submissionScore,
+          answersScore: input.answersScore,
+          finalScore: input.finalScore,
+          feedbackSummary: input.feedbackSummary,
+          // Skill profiles & company metrics filter on `score` + COMPLETED status.
+          score: input.finalScore
+        }
+      });
+      return updated;
+    });
+  },
+
   finalize: (evaluationId: string, finalizedAt: Date) => {
     return prisma.evaluation.update({
       where: { id: evaluationId },

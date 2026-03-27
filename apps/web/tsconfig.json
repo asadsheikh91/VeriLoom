@@ -9,9 +9,13 @@
     "incremental": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": [
-        "./src/*"
-      ]
+      "@/*": ["./src/*"],
+      "@skillproof/shared-types": ["../../packages/shared-types/src/index.ts"],
+      "@skillproof/shared-types/*": ["../../packages/shared-types/src/*"],
+      "@skillproof/shared-validation": ["../../packages/shared-validation/src/index.ts"],
+      "@skillproof/shared-validation/*": ["../../packages/shared-validation/src/*"],
+      "@skillproof/shared-config": ["../../packages/shared-config/src/index.ts"],
+      "@skillproof/shared-config/*": ["../../packages/shared-config/src/*"]
     },
     "lib": [
       "dom",

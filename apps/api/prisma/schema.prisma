@@ -51,10 +51,9 @@ enum SubmissionAssetKind {
 
 model User {
   id           String   @id @default(uuid()) @db.Uuid
-  email        String   @unique
-  passwordHash String
+  clerkUserId  String   @unique
+  username     String?
   role         UserRole @default(INDIVIDUAL)
-  isVerified   Boolean  @default(false)
 
   individualProfile IndividualProfile?
   companyProfile    CompanyProfile?

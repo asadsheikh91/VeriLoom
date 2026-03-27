@@ -10,6 +10,10 @@ module.exports = {
     'plugin:jsx-a11y/recommended',
     'prettier'
   ],
+  rules: {
+    // React 17+ JSX transform doesn't require `import React` in scope.
+    'react/react-in-jsx-scope': 'off'
+  },
   env: {
     browser: true,
     node: true,

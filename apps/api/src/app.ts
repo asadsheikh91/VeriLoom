@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
-import { json } from 'body-parser';
+import { clerkMiddleware } from '@clerk/express';
 import { registerRoutes } from './routes';
 import { errorMiddleware } from './middleware/error.middleware';
 import { notFoundMiddleware } from './middleware/not-found.middleware';
@@ -18,7 +18,9 @@ export const createApp = () => {
     })
   );
   app.use(morgan('dev'));
-  app.use(json());
+  app.use(express.json({ limit: config.bodyLimit }));
+
+  app.use(clerkMiddleware());
 
   registerRoutes(app);
 
@@ -27,4 +29,3 @@ export const createApp = () => {
 
   return app;
 };
-
