@@ -2,11 +2,11 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { ROUTES } from '@skillproof/shared-config';
+import { ROUTES } from '@veriloom/shared-config';
 import { useAuth } from '@/providers/AuthProvider';
-import type { UserRole } from '@skillproof/shared-types';
+import type { UserRole } from '@veriloom/shared-types';
 
 export function RoleGuard({
   allowedRoles,
@@ -17,6 +17,13 @@ export function RoleGuard({
 }) {
   const router = useRouter();
   const { user, isLoading } = useAuth();
+  const redirectLoginRef = useRef(false);
+
+  useEffect(() => {
+    if (isLoading || user || redirectLoginRef.current) return;
+    redirectLoginRef.current = true;
+    router.replace(ROUTES.login);
+  }, [isLoading, user, router]);
 
   useEffect(() => {
     if (isLoading || !user) return;

@@ -2,7 +2,7 @@ import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 
-const lockPath = path.join(os.tmpdir(), 'skillproof-integration-import.lock');
+const lockPath = path.join(os.tmpdir(), 'veriloom-integration-import.lock');
 let lockFd: fs.FileHandle | undefined;
 
 while (true) {

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ROUTES } from '@skillproof/shared-config';
+import { ROUTES } from '@veriloom/shared-config';
 
 export default function NotFound() {
   return (

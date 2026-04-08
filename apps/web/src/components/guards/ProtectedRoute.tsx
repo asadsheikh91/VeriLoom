@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { ROUTES } from '@skillproof/shared-config';
+import { ROUTES } from '@veriloom/shared-config';
 import { useAuth } from '@/providers/AuthProvider';
 
 export function ProtectedRoute({ children }: { children: ReactNode }) {

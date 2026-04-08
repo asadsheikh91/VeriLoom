@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser } from '@clerk/nextjs';
+import { ROUTES } from '@veriloom/shared-config';
 import { apiRequest, ApiClientError } from '@/lib/api-client';
 import { useAuth } from '@/providers/AuthProvider';
 import { resolvePostLoginRedirect } from '@/lib/auth-routing';
@@ -19,14 +19,10 @@ type CompleteProfileResponse = {
 
 export default function CompleteProfilePage() {
   const router = useRouter();
-  const { user: clerkUser } = useUser();
   const { token, user, isLoading, refreshMe } = useAuth();
 
-  const defaultFullName = useMemo(() => {
-    const clerkName = [clerkUser?.firstName, clerkUser?.lastName].filter(Boolean).join(' ').trim();
-    if (clerkName) return clerkName;
-    return user?.username?.trim() || '';
-  }, [clerkUser?.firstName, clerkUser?.lastName, user?.username]);
+  /** Prefill from DB-synced username only — roles and profile completion are authoritative in our DB. */
+  const defaultFullName = useMemo(() => user?.username?.trim() || '', [user?.username]);
 
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState<'INDIVIDUAL' | 'COMPANY'>('INDIVIDUAL');
@@ -40,6 +36,13 @@ export default function CompleteProfilePage() {
       setFullName(defaultFullName);
     }
   }, [defaultFullName, fullName]);
+
+  useEffect(() => {
+    if (isLoading) return;
+    if (!user) {
+      router.replace(ROUTES.login);
+    }
+  }, [isLoading, user, router]);
 
   useEffect(() => {
     if (isLoading || !user) return;

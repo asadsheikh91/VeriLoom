@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { Task } from '@skillproof/shared-types';
+import type { Task } from '@veriloom/shared-types';
 import { useTasks } from '../hooks/useTasks';
 
 export function TaskList() {

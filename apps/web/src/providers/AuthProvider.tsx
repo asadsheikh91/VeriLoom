@@ -2,14 +2,27 @@
 
 import type { ReactNode } from 'react';
 import { useAuth as useClerkAuth } from '@clerk/nextjs';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { ROUTES } from '@skillproof/shared-config';
-import type { UserRole } from '@skillproof/shared-types';
-import { apiRequest } from '@/lib/api-client';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { ROUTES } from '@veriloom/shared-config';
+import type { UserRole } from '@veriloom/shared-types';
+import { ApiClientError, apiRequest } from '@/lib/api-client';
+
+/* ------------------------------------------------------------------ */
+/*  Types                                                              */
+/* ------------------------------------------------------------------ */
 
 export type AuthUser = {
   id: string;
   clerkUserId: string;
+  email: string | null;
   username: string | null;
   role: UserRole | null;
   roleResolved: boolean;
@@ -29,21 +42,53 @@ type AuthContextValue = {
   token: string | null;
   isLoading: boolean;
   logout: () => void;
-  refreshMe: () => Promise<void>;
+  refreshMe: () => Promise<string | null>;
 };
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
+const TOKEN_REFRESH_MS = 50_000;
+
+/* ------------------------------------------------------------------ */
+/*  Provider                                                           */
+/* ------------------------------------------------------------------ */
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { isLoaded, isSignedIn, signOut, getToken } = useClerkAuth();
 
-  const [token, setToken] = useState<string | null>(null);
+  /*
+   * Store Clerk callbacks in refs so their identity changes never
+   * re-trigger effects or invalidate memoised callbacks.
+   */
+  const getTokenRef = useRef(getToken);
+  const signOutRef = useRef(signOut);
+  useEffect(() => { getTokenRef.current = getToken; }, [getToken]);
+  useEffect(() => { signOutRef.current = signOut; }, [signOut]);
+
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [meLoading, setMeLoading] = useState(false);
-  const [bootstrapRetryTick, setBootstrapRetryTick] = useState(0);
-  const fetchingRef = useRef(false);
+  const [token, setToken] = useState<string | null>(null);
+  const [bootstrapped, setBootstrapped] = useState(false);
 
   const signedIn = isLoaded && Boolean(isSignedIn);
+
+  /* ---- helpers (stable — no Clerk deps in identity) -------------- */
+
+  const acquireToken = useCallback(async (): Promise<string | null> => {
+    try {
+      const cached = await getTokenRef.current();
+      if (cached) return cached;
+      return (await getTokenRef.current({ skipCache: true })) ?? null;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const fetchMe = useCallback(async (jwt: string): Promise<AuthUser> => {
+    const res = await apiRequest<AuthUser>('/api/auth/me', { token: jwt });
+    return res.data;
+  }, []);
+
+  /* ---- bootstrap effect ----------------------------------------- */
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -51,89 +96,102 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!signedIn) {
       setToken(null);
       setUser(null);
+      setBootstrapped(true);
       return;
     }
 
     let cancelled = false;
 
-    const bootstrap = async () => {
-      if (fetchingRef.current) return;
-      fetchingRef.current = true;
-      setMeLoading(true);
-
+    (async () => {
       try {
-        const sessionToken = await getToken();
-        if (cancelled) {
-          return;
-        }
-        if (!sessionToken) {
-          // Clerk can return null transiently right after redirect/callback.
-          // Retry bootstrap shortly instead of treating it as signed-out.
-          setToken(null);
-          setUser(null);
-          setTimeout(() => {
-            if (!cancelled) setBootstrapRetryTick((v) => v + 1);
-          }, 350);
+        let jwt = await acquireToken();
+        if (cancelled || !jwt) {
+          if (!cancelled) { setToken(null); setUser(null); setBootstrapped(true); }
           return;
         }
 
-        setToken(sessionToken);
+        let me: AuthUser;
+        try {
+          me = await fetchMe(jwt);
+        } catch (err) {
+          if (!(err instanceof ApiClientError) || err.status !== 401) throw err;
+          const fresh = await acquireToken();
+          if (!fresh || fresh === jwt || cancelled) throw err;
+          jwt = fresh;
+          me = await fetchMe(jwt);
+        }
 
-        const me = await apiRequest<AuthUser>('/api/auth/me', { token: sessionToken });
         if (!cancelled) {
-          setUser(me.data);
+          setToken(jwt);
+          setUser(me);
         }
       } catch {
         if (!cancelled) {
+          setToken(null);
           setUser(null);
         }
       } finally {
-        if (!cancelled) {
-          setMeLoading(false);
-        }
-        fetchingRef.current = false;
+        if (!cancelled) setBootstrapped(true);
       }
+    })();
+
+    return () => { cancelled = true; };
+  }, [isLoaded, signedIn, acquireToken, fetchMe]);
+
+  /* ---- silent token refresh ------------------------------------- */
+
+  useEffect(() => {
+    if (!signedIn) return;
+
+    const refresh = async () => {
+      const jwt = await acquireToken();
+      if (jwt) setToken(jwt);
     };
 
-    void bootstrap();
+    const id = window.setInterval(refresh, TOKEN_REFRESH_MS);
+
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void refresh();
+    };
+    document.addEventListener('visibilitychange', onVisible);
 
     return () => {
-      cancelled = true;
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [isLoaded, signedIn, getToken, bootstrapRetryTick]);
+  }, [signedIn, acquireToken]);
 
-  const refreshMe = useCallback(async () => {
+  /* ---- public API ----------------------------------------------- */
+
+  const refreshMe = useCallback(async (): Promise<string | null> => {
     if (!signedIn) {
       setUser(null);
-      return;
+      setToken(null);
+      return null;
     }
-
-    setMeLoading(true);
     try {
-      const sessionToken = await getToken();
-      if (!sessionToken) {
-        setToken(null);
-        setUser(null);
-        return;
-      }
-
-      setToken(sessionToken);
-      const me = await apiRequest<AuthUser>('/api/auth/me', { token: sessionToken });
-      setUser(me.data);
+      const jwt = await acquireToken();
+      if (!jwt) { setUser(null); setToken(null); return null; }
+      const me = await fetchMe(jwt);
+      setToken(jwt);
+      setUser(me);
+      return jwt;
     } catch {
       setUser(null);
-    } finally {
-      setMeLoading(false);
+      setToken(null);
+      return null;
     }
-  }, [signedIn, getToken]);
+  }, [signedIn, acquireToken, fetchMe]);
 
   const logout = useCallback(() => {
-    void signOut().finally(() => {
+    void signOutRef.current().finally(() => {
       if (typeof window !== 'undefined') window.location.assign(ROUTES.login);
     });
-  }, [signOut]);
+  }, []);
 
-  const isLoading = !isLoaded || meLoading;
+  /* ---- context value -------------------------------------------- */
+
+  const isLoading = !isLoaded || !bootstrapped;
 
   const value = useMemo<AuthContextValue>(
     () => ({ user, token, isLoading, logout, refreshMe }),
@@ -142,6 +200,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
+
+/* ------------------------------------------------------------------ */
+/*  Hook                                                               */
+/* ------------------------------------------------------------------ */
 
 export function useAuth() {
   const ctx = useContext(AuthContext);

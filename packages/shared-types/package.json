@@ -1,8 +1,8 @@
 {
-  "name": "@skillproof/shared-types",
+  "name": "@veriloom/shared-types",
   "version": "1.0.0",
   "private": false,
-  "description": "Shared TypeScript types and API contracts for SkillProof",
+  "description": "Shared TypeScript types and API contracts for VeriLoom",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {

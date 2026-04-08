@@ -3,12 +3,12 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import type { UserRole } from '@skillproof/shared-types';
+import type { UserRole } from '@veriloom/shared-types';
 import {
   Award,
   BadgeCheck,
-  Briefcase,
   Building2,
+  ClipboardList,
   FolderKanban,
   LayoutDashboard,
   LogOut,
@@ -18,7 +18,7 @@ import {
   ShieldCheck,
   Users,
 } from 'lucide-react';
-import { ROUTES } from '@skillproof/shared-config';
+import { ROUTES } from '@veriloom/shared-config';
 import { useAuth } from '@/providers/AuthProvider';
 import { cn } from '@/lib/cn';
 
@@ -31,7 +31,7 @@ const INDIVIDUAL_PRIMARY: {
   { href: '/dashboard/individual/skills', label: 'My Skills', icon: BadgeCheck },
   { href: '/dashboard/individual/submissions', label: 'Projects', icon: FolderKanban },
   { href: '/dashboard/individual/skills', label: 'Certifications', icon: Award },
-  { href: '/dashboard/individual/tracks', label: 'Job Matches', icon: Briefcase },
+  { href: '/dashboard/individual/jobs', label: 'Job board', icon: ClipboardList },
   { href: '/dashboard/individual#messages', label: 'Messages', icon: MessageCircle },
 ];
 
@@ -41,7 +41,7 @@ const COMPANY_PRIMARY: {
   icon: typeof LayoutDashboard;
 }[] = [
   { href: '/dashboard/company', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/dashboard/company#post-job', label: 'Post a Job', icon: PlusCircle },
+  { href: '/dashboard/company/jobs/new', label: 'Post a Job', icon: PlusCircle },
   { href: '/dashboard/company/candidates', label: 'Candidates', icon: Users },
   { href: '/dashboard/company/profile', label: 'Company Profile', icon: Building2 },
 ];
@@ -51,6 +51,7 @@ const ADMIN_LINKS = [
   { href: '/dashboard/admin/users', label: 'Users' },
   { href: '/dashboard/admin/tracks', label: 'Tracks' },
   { href: '/dashboard/admin/tasks', label: 'Tasks' },
+  { href: '/dashboard/admin/job-postings', label: 'Job postings' },
   { href: '/dashboard/admin/evaluations', label: 'Evaluations' },
 ];
 
@@ -71,7 +72,7 @@ function LimeSidebarShell({
           >
             <ShieldCheck className="h-5 w-5" aria-hidden />
           </span>
-          <span className="text-base font-bold tracking-tight text-[#1f2937]">SkillProof</span>
+          <span className="text-base font-bold tracking-tight text-[#1f2937]">VeriLoom</span>
         </Link>
       </div>
       {children}
@@ -157,24 +158,16 @@ export function Sidebar({ role }: { role: UserRole }) {
   }
 
   if (role === 'COMPANY') {
-    const onCompanyRoot = pathname === '/dashboard/company';
     return (
       <LimeSidebarShell>
         <nav className="flex flex-col gap-0.5 px-3">
           {COMPANY_PRIMARY.map((item) => {
             const Icon = item.icon;
             const pathOnly = item.href.split('#')[0] ?? item.href;
-            const isPostJob = item.href.includes('#post-job');
-            let active = false;
-            if (isPostJob) {
-              active = onCompanyRoot && hash === '#post-job';
-            } else if (item.href === '/dashboard/company') {
-              active = onCompanyRoot && hash !== '#post-job';
-            } else {
-              active =
-                pathname === pathOnly ||
-                (pathOnly !== '/dashboard/company' && pathname.startsWith(`${pathOnly}/`));
-            }
+            const active =
+              item.href === '/dashboard/company'
+                ? pathname === '/dashboard/company'
+                : pathname === pathOnly || pathname.startsWith(`${pathOnly}/`);
             return (
               <Link
                 key={item.label + item.href}

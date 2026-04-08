@@ -12,6 +12,8 @@ type UserListItem = {
   role: 'INDIVIDUAL' | 'COMPANY' | 'ADMIN';
   displayName: string | null;
   headline: string | null;
+  bannedAt: string | null;
+  banReason: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -24,7 +26,16 @@ type AdminListUsersResponse = {
 };
 
 type AdminUserDetailResponse = {
-  user: { id: string; clerkUserId: string; username: string | null; role: string; createdAt: string; updatedAt: string };
+  user: {
+    id: string;
+    clerkUserId: string;
+    username: string | null;
+    role: string;
+    bannedAt: string | null;
+    banReason: string | null;
+    createdAt: string;
+    updatedAt: string;
+  };
   profiles: { individual: unknown; company: unknown };
   skillProfiles: Array<{
     track: { id: string; title: string; slug: string };
@@ -81,6 +92,8 @@ export default function AdminUsersDashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, role, limit, offset]);
 
+  const [modBusy, setModBusy] = useState<string | null>(null);
+
   const loadDetail = async (userId: string) => {
     if (!token) return;
     setSelectedUserId(userId);
@@ -97,11 +110,78 @@ export default function AdminUsersDashboard() {
     }
   };
 
+  const suspendUser = async () => {
+    if (!token || !selectedUserId || !detail) return;
+    const reason = window.prompt('Suspension reason (optional, shown to user):') ?? '';
+    setModBusy('suspend');
+    setError(null);
+    try {
+      await apiRequest(`/api/admin/users/${selectedUserId}/suspend`, {
+        method: 'POST',
+        token,
+        body: { reason: reason.trim() || null }
+      });
+      await loadUsers();
+      await loadDetail(selectedUserId);
+    } catch (err) {
+      const maybeErr = err as ApiClientError;
+      setError(maybeErr.message || 'Suspend failed');
+    } finally {
+      setModBusy(null);
+    }
+  };
+
+  const unsuspendUser = async () => {
+    if (!token || !selectedUserId) return;
+    setModBusy('unsuspend');
+    setError(null);
+    try {
+      await apiRequest(`/api/admin/users/${selectedUserId}/unsuspend`, {
+        method: 'POST',
+        token
+      });
+      await loadUsers();
+      await loadDetail(selectedUserId);
+    } catch (err) {
+      const maybeErr = err as ApiClientError;
+      setError(maybeErr.message || 'Unsuspend failed');
+    } finally {
+      setModBusy(null);
+    }
+  };
+
+  const deleteUser = async () => {
+    if (!token || !selectedUserId) return;
+    if (
+      !window.confirm(
+        'Permanently delete this user from Clerk and the database? This cannot be undone.'
+      )
+    ) {
+      return;
+    }
+    setModBusy('delete');
+    setError(null);
+    try {
+      await apiRequest(`/api/admin/users/${selectedUserId}`, { method: 'DELETE', token });
+      setSelectedUserId('');
+      setDetail(null);
+      await loadUsers();
+    } catch (err) {
+      const maybeErr = err as ApiClientError;
+      setError(maybeErr.message || 'Delete failed');
+    } finally {
+      setModBusy(null);
+    }
+  };
+
   return (
     <RoleGuard allowedRoles={['ADMIN']}>
       <div>
         <h1 className="text-2xl font-semibold">Users</h1>
-        <p className="text-sm text-fg-muted mt-2">Admin user management with role filtering and detailed views.</p>
+        <p className="text-sm text-fg-muted mt-2">
+          Moderation: review accounts, suspend bad actors, or delete users (removes Clerk + local data). You
+          cannot moderate other admins or your own account.
+        </p>
 
         <div className="mt-4 flex flex-wrap gap-4 items-end">
           <div>
@@ -163,6 +243,11 @@ export default function AdminUsersDashboard() {
                   <div className="font-semibold">{u.displayName ?? u.username ?? u.clerkUserId}</div>
                   <div className="text-sm text-fg-muted mt-1">
                     {u.role}
+                    {u.bannedAt ? (
+                      <span className="ml-2 rounded bg-red-500/20 px-2 py-0.5 text-xs font-semibold text-red-300">
+                        Suspended
+                      </span>
+                    ) : null}
                   </div>
                   {u.headline && <div className="text-sm text-fg mt-2">{u.headline}</div>}
                 </div>
@@ -192,7 +277,7 @@ export default function AdminUsersDashboard() {
               <div className="mt-3 space-y-4">
                 <div className="text-sm text-fg">
                   <div>
-                    <span className="font-medium">Clerk User ID:</span> {detail.user.clerkUserId}
+                    <span className="font-medium">IdP user id:</span> {detail.user.clerkUserId}
                   </div>
                   <div>
                     <span className="font-medium">Username:</span> {detail.user.username ?? '-'}
@@ -200,7 +285,53 @@ export default function AdminUsersDashboard() {
                   <div>
                     <span className="font-medium">Role:</span> {detail.user.role}
                   </div>
+                  {detail.user.bannedAt ? (
+                    <div className="mt-2 rounded border border-red-500/40 bg-red-500/10 p-2 text-red-200">
+                      <span className="font-medium">Suspended</span> since{' '}
+                      {new Date(detail.user.bannedAt).toLocaleString()}
+                      {detail.user.banReason ? (
+                        <>
+                          <br />
+                          Reason: {detail.user.banReason}
+                        </>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
+
+                {detail.user.role !== 'ADMIN' ? (
+                  <div className="flex flex-wrap gap-2">
+                    {!detail.user.bannedAt ? (
+                      <button
+                        type="button"
+                        disabled={Boolean(modBusy)}
+                        onClick={() => void suspendUser()}
+                        className="rounded px-3 py-2 text-sm font-medium bg-amber-600 text-white hover:bg-amber-500 disabled:opacity-50"
+                      >
+                        {modBusy === 'suspend' ? '…' : 'Suspend account'}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={Boolean(modBusy)}
+                        onClick={() => void unsuspendUser()}
+                        className="rounded px-3 py-2 text-sm font-medium bg-emerald-700 text-white hover:bg-emerald-600 disabled:opacity-50"
+                      >
+                        {modBusy === 'unsuspend' ? '…' : 'Lift suspension'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={Boolean(modBusy)}
+                      onClick={() => void deleteUser()}
+                      className="rounded px-3 py-2 text-sm font-medium bg-red-700 text-white hover:bg-red-600 disabled:opacity-50"
+                    >
+                      {modBusy === 'delete' ? '…' : 'Delete account'}
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-sm text-fg-muted">Administrator accounts cannot be moderated here.</p>
+                )}
 
                 <div>
                   <div className="font-medium">Skill profiles</div>

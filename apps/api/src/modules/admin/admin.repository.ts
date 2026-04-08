@@ -10,8 +10,11 @@ export const adminRepository = {
       select: {
         id: true,
         clerkUserId: true,
+        email: true,
         username: true,
         role: true,
+        bannedAt: true,
+        banReason: true,
         createdAt: true,
         updatedAt: true,
         individualProfile: { select: { fullName: true, headline: true } },
@@ -29,8 +32,11 @@ export const adminRepository = {
       select: {
         id: true,
         clerkUserId: true,
+        email: true,
         username: true,
         role: true,
+        bannedAt: true,
+        banReason: true,
         createdAt: true,
         updatedAt: true,
         individualProfile: true,
@@ -97,6 +103,29 @@ export const adminRepository = {
         }
       }
     });
-  }
+  },
+
+  suspendUser: (userId: string, reason: string | null) =>
+    prisma.user.update({
+      where: { id: userId },
+      data: {
+        bannedAt: new Date(),
+        banReason: reason
+      }
+    }),
+
+  unsuspendUser: (userId: string) =>
+    prisma.user.update({
+      where: { id: userId },
+      data: {
+        bannedAt: null,
+        banReason: null
+      }
+    }),
+
+  deleteUserById: (userId: string) =>
+    prisma.user.delete({
+      where: { id: userId }
+    })
 };
 

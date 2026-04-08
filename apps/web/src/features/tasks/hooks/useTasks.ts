@@ -1,6 +1,5 @@
-import type { Task } from '@skillproof/shared-types';
-
-const getApiBaseUrl = () => process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:4000';
+import type { Task } from '@veriloom/shared-types';
+import { getApiBaseUrl } from '@/lib/api-client';
 
 export function useTasks() {
   const fetchTasks = async (): Promise<Task[]> => {

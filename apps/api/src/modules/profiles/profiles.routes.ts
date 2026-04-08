@@ -22,20 +22,20 @@ export const registerProfilesModuleRoutes = (app: Express) => {
   app.post(
     '/api/profiles/individual',
     requireAuth,
-    requireRole('INDIVIDUAL', 'ADMIN'),
+    requireRole('INDIVIDUAL'),
     validateRequest({ body: createIndividualProfileBodySchema }),
     asyncHandler(createIndividualProfile)
   );
   app.get(
     '/api/profiles/individual/me',
     requireAuth,
-    requireRole('INDIVIDUAL', 'ADMIN'),
+    requireRole('INDIVIDUAL'),
     asyncHandler(getIndividualProfileMe)
   );
   app.patch(
     '/api/profiles/individual/me',
     requireAuth,
-    requireRole('INDIVIDUAL', 'ADMIN'),
+    requireRole('INDIVIDUAL'),
     validateRequest({ body: updateIndividualProfileBodySchema }),
     asyncHandler(updateIndividualProfileMe)
   );
@@ -43,20 +43,20 @@ export const registerProfilesModuleRoutes = (app: Express) => {
   app.post(
     '/api/profiles/company',
     requireAuth,
-    requireRole('COMPANY', 'ADMIN'),
+    requireRole('COMPANY'),
     validateRequest({ body: createCompanyProfileBodySchema }),
     asyncHandler(createCompanyProfile)
   );
   app.get(
     '/api/profiles/company/me',
     requireAuth,
-    requireRole('COMPANY', 'ADMIN'),
+    requireRole('COMPANY'),
     asyncHandler(getCompanyProfileMe)
   );
   app.patch(
     '/api/profiles/company/me',
     requireAuth,
-    requireRole('COMPANY', 'ADMIN'),
+    requireRole('COMPANY'),
     validateRequest({ body: updateCompanyProfileBodySchema }),
     asyncHandler(updateCompanyProfileMe)
   );

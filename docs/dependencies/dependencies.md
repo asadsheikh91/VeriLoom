@@ -1,83 +1,100 @@
-# Dependency inventory (SkillProof)
+# Dependency inventory
 
-This folder tracks **what libraries are required** to build and run SkillProof, by workspace package. Keep this in sync with each `package.json`.
+This document summarizes **first-party workspace packages** and **major third-party dependencies** for VeriLoom. For exact versions and full transitive trees, refer to each package’s `package.json` and the root `pnpm-lock.yaml`.
 
 ## System requirements
 
-- **Node.js**: `>= 18` (repo root `package.json`)
-- **Package manager**: **pnpm** (monorepo workspaces)
-- **Database**: **PostgreSQL** (API uses Prisma + `DATABASE_URL`)
+| Component | Version / notes |
+|-----------|------------------|
+| Node.js | `>= 18` (root `engines`) |
+| Package manager | **pnpm** (workspaces) |
+| Database | **PostgreSQL** (`DATABASE_URL`) |
 
-## Workspace packages
+## Workspace topology
 
-### Root workspace (`/package.json`)
+```
+veriloom/                 # root workspace
+├── apps/api                # @veriloom/api
+├── apps/web                # @veriloom/web
+├── packages/shared-config  # @veriloom/shared-config
+├── packages/shared-types   # @veriloom/shared-types
+└── packages/shared-validation # @veriloom/shared-validation
+```
 
-**Runtime dependencies**
+## Root (`package.json`)
 
-- `bcryptjs`
-- `jsonwebtoken`
-- `@types/jsonwebtoken` *(note: types are typically dev-only; currently listed under root `dependencies`)*
+**Purpose:** Workspace orchestration, shared ESLint / TypeScript / Prettier toolchain.
 
-**Dev dependencies**
+**Dev dependencies (high level):** TypeScript 5.x, ESLint 8.x ecosystem, Prettier.
 
-- `typescript`
-- `eslint`, `eslint-config-prettier`
-- `@typescript-eslint/parser`, `@typescript-eslint/eslint-plugin`
-- `prettier`
-- `eslint-plugin-react`, `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y`
+**Runtime dependencies:** None declared at root (applications own their stacks).
 
-### API (`apps/api/package.json`)
+## API — `@veriloom/api`
 
-**Runtime dependencies**
+**Runtime (representative):**
 
-- **Server**: `express`, `cors`, `helmet`, `morgan`, `dotenv`
-- **Validation**: `zod`
-- **Auth**: `jsonwebtoken`, `bcryptjs`
-- **DB/ORM**: `@prisma/client`
-- **Internal workspaces**: `@skillproof/shared-config`, `@skillproof/shared-types`, `@skillproof/shared-validation`
+| Dependency | Role |
+|------------|------|
+| `express` | HTTP server |
+| `@clerk/express` | Session / JWT verification |
+| `@prisma/client` | Database access |
+| `zod` | Request validation and env parsing |
+| `cors`, `helmet`, `morgan` | CORS, security headers, HTTP logging |
+| `dotenv` | Environment loading |
+| `express-rate-limit` | Rate limiting for sensitive routes |
+| `@veriloom/shared-config`, `shared-types` | Internal contracts |
 
-**Dev dependencies**
+**Dev:** `typescript`, `tsx`, `prisma` CLI, `vitest`, `supertest`, typings for Express stack.
 
-- **TypeScript**: `typescript`, `ts-node-dev`, `@types/node`
-- **Express typings**: `@types/express`
-- **Middleware typings**: `@types/cors`, `@types/helmet`, `@types/morgan`
-- **JWT typings**: `@types/jsonwebtoken`
-- **Prisma CLI**: `prisma`
+## Web — `@veriloom/web`
 
-### Web (`apps/web/package.json`)
+**Runtime (representative):**
 
-**Runtime dependencies**
+| Dependency | Role |
+|------------|------|
+| `next`, `react`, `react-dom` | App framework and UI |
+| `@clerk/nextjs` | Authentication UI and session |
+| `tailwindcss`, `clsx`, `tailwind-merge`, `class-variance-authority` | Styling utilities |
+| `lucide-react` | Icons |
+| `zod` | Client-side validation where used |
+| `@veriloom/shared-config`, `shared-types`, `shared-validation` | Shared constants and schemas |
 
-- `next`, `react`, `react-dom`
-- `@skillproof/shared-config`, `@skillproof/shared-types`, `@skillproof/shared-validation`
+**Dev:** `eslint`, `eslint-config-next`, TypeScript, React typings, PostCSS / Tailwind toolchain.
 
-**Dev dependencies**
+## Shared packages
 
-- `typescript`
-- `eslint`, `eslint-config-next`
-- `@types/node`, `@types/react`, `@types/react-dom`
+### `@veriloom/shared-config`
 
-### Shared packages
+Route and configuration constants consumed by web (and optionally tooling). No heavy runtime deps in package manifest.
 
-#### `packages/shared-config/package.json`
+### `@veriloom/shared-types`
 
-- No external runtime dependencies declared (TypeScript build output only).
+Shared TypeScript types and API response shapes. Published-style layout (`main`/`types` → `dist/`); build with `tsc`.
 
-#### `packages/shared-types/package.json`
+### `@veriloom/shared-validation`
 
-- No external runtime dependencies declared (TypeScript build output only).
+Zod-based validation schemas for reuse across apps. Depends on **Zod** (note: major version may differ from `apps/api`—align during upgrades).
 
-#### `packages/shared-validation/package.json`
+## Install and lockfile
 
-**Runtime dependencies**
+From repository root:
 
-- `zod`
+```bash
+pnpm install
+```
 
-## Install
+The lockfile **`pnpm-lock.yaml`** is the source of truth for resolved versions in CI and production image builds.
 
-From repo root:
+## Security and compliance
 
-- `pnpm install`
+- Rotate **Clerk** and **database** credentials per environment; never commit secrets.
+- Review **OpenAI** (or other AI provider) usage against your data-processing policy when enabled.
+- Run `pnpm audit` / organization tooling periodically on the lockfile.
 
-API requires a running PostgreSQL instance and `DATABASE_URL` configured (see `.env.example`).
+## Maintenance
 
+When adding a dependency:
+
+1. Prefer adding it to the **smallest** workspace that needs it (avoid bloating root).
+2. Update this document only when introducing a **new category** of dependency (e.g. a new database, queue, or auth provider).
+3. Rebuild shared packages after type or schema changes before consuming apps pick them up.

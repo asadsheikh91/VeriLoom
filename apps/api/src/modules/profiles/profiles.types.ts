@@ -18,6 +18,7 @@ export type CompanyProfileDto = {
   website: string | null;
   industry: string | null;
   description: string | null;
+  termsAcceptedAt: Date;
   createdAt: Date;
   updatedAt: Date;
 };

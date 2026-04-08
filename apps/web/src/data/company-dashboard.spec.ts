@@ -4,7 +4,7 @@
  */
 export const companyDashboardSpec = {
   project: {
-    name: 'SkillProof',
+    name: 'VeriLoom',
     page: 'Company Dashboard',
     userType: 'company',
   },
@@ -54,7 +54,7 @@ export const companyDashboardSpec = {
   },
   header: {
     show: true,
-    brand: { logoIcon: 'shield_check', logoText: 'SkillProof' },
+    brand: { logoIcon: 'shield_check', logoText: 'VeriLoom' },
     actions: [
       { type: 'icon_button', icon: 'bell', label: 'Notifications' },
       { type: 'icon_button', icon: 'mail', label: 'Inbox', badge: 2 },
@@ -92,7 +92,7 @@ export const companyDashboardSpec = {
       id: 'post-job',
       title: 'Post a Job',
       subtitle:
-        'Create a new role on SkillProof. Candidates with matching verified skills will be able to discover your posting.',
+        'Create a new role on VeriLoom. Candidates with matching verified skills will be able to discover your posting.',
       fields: [
         { type: 'text', name: 'jobTitle', label: 'Job title', placeholder: 'e.g. Senior Frontend Engineer', required: true },
         { type: 'select', name: 'track', label: 'Primary skill track', required: true, options: ['Engineering', 'Design', 'Data', 'Product', 'Other'] },

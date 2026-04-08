@@ -15,7 +15,40 @@ const repoRoot = path.resolve(__dirname, '..', '..');
 loadEnvConfig(repoRoot, dev);
 loadEnvConfig(__dirname, dev);
 
+const stripTrailingSlash = (value) => value.replace(/\/$/, '');
+
+/**
+ * In development, proxy /api/* to the Express API so the browser can call same-origin `/api/...`
+ * (works when Next uses a non-default port and avoids talking to the wrong host).
+ * In production, set API_PROXY_TARGET if the app should proxy; otherwise use NEXT_PUBLIC_API_BASE_URL on the client.
+ */
+const apiProxyTarget = () => {
+  const fromEnv = process.env.API_PROXY_TARGET?.trim();
+  if (fromEnv) return stripTrailingSlash(fromEnv);
+  return 'http://127.0.0.1:4000';
+};
+
 /** @type {import('next').NextConfig} */
-const nextConfig = {};
+const nextConfig = {
+  async redirects() {
+    return [
+      { source: '/company/dashboard', destination: '/dashboard/company', permanent: false },
+      { source: '/company/dashboard/:path*', destination: '/dashboard/company/:path*', permanent: false }
+    ];
+  },
+  async rewrites() {
+    if (process.env.NODE_ENV === 'production') {
+      const t = process.env.API_PROXY_TARGET?.trim();
+      if (!t) return [];
+      return [{ source: '/api/:path*', destination: `${stripTrailingSlash(t)}/api/:path*` }];
+    }
+    return [
+      {
+        source: '/api/:path*',
+        destination: `${apiProxyTarget()}/api/:path*`
+      }
+    ];
+  }
+};
 
 export default nextConfig;

@@ -28,6 +28,11 @@ export const adminListEvaluationsQuerySchema = z.object({
     .optional()
 });
 
+export const adminSuspendBodySchema = z.object({
+  reason: z.string().max(2000).optional().nullable()
+});
+
 export type AdminListUsersQuery = z.infer<typeof adminListUsersQuerySchema>;
 export type AdminListEvaluationsQuery = z.infer<typeof adminListEvaluationsQuerySchema>;
+export type AdminSuspendBody = z.infer<typeof adminSuspendBodySchema>;
 

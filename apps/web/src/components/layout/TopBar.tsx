@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Bell, Mail, MessageSquare, ShieldCheck } from 'lucide-react';
-import { ROUTES } from '@skillproof/shared-config';
+import { ROUTES } from '@veriloom/shared-config';
 import { useAuth } from '@/providers/AuthProvider';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 
@@ -36,7 +36,7 @@ export function TopBar() {
           >
             <ShieldCheck className="h-6 w-6" aria-hidden />
           </span>
-          <span className="text-lg font-bold tracking-tight text-[#1f2937]">SkillProof</span>
+          <span className="text-lg font-bold tracking-tight text-[#1f2937]">VeriLoom</span>
         </Link>
 
         <div className="flex items-center gap-1 sm:gap-2">
@@ -97,7 +97,7 @@ export function TopBar() {
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-logo-bg text-logo-fg shadow-md">
             <ShieldCheck className="h-5 w-5" aria-hidden />
           </span>
-          <span className="hidden font-bold tracking-tight text-fg sm:inline">SkillProof</span>
+          <span className="hidden font-bold tracking-tight text-fg sm:inline">VeriLoom</span>
         </Link>
         <div className="hidden border-l border-border pl-6 sm:block">
           <div className="text-sm font-medium text-fg">{userLabel}</div>

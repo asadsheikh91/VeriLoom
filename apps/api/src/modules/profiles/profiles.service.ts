@@ -40,6 +40,7 @@ function toCompanyDto(
     website: row.website,
     industry: row.industry,
     description: row.description,
+    termsAcceptedAt: row.termsAcceptedAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt
   };
@@ -63,7 +64,7 @@ export const profilesService = {
     role: UserRole,
     input: CreateIndividualProfileBody
   ): Promise<IndividualProfileDto> => {
-    if (role !== 'INDIVIDUAL' && role !== 'ADMIN') {
+    if (role !== 'INDIVIDUAL') {
       throw new ApiError('Only INDIVIDUAL users can create an individual profile', 403, {
         code: 'FORBIDDEN'
       });
@@ -96,7 +97,7 @@ export const profilesService = {
     role: UserRole,
     input: UpdateIndividualProfileBody
   ): Promise<IndividualProfileDto> => {
-    if (role !== 'INDIVIDUAL' && role !== 'ADMIN') {
+    if (role !== 'INDIVIDUAL') {
       throw new ApiError('Only INDIVIDUAL users can update an individual profile', 403, {
         code: 'FORBIDDEN'
       });
@@ -121,7 +122,7 @@ export const profilesService = {
     role: UserRole,
     input: CreateCompanyProfileBody
   ): Promise<CompanyProfileDto> => {
-    if (role !== 'COMPANY' && role !== 'ADMIN') {
+    if (role !== 'COMPANY') {
       throw new ApiError('Only COMPANY users can create a company profile', 403, {
         code: 'FORBIDDEN'
       });
@@ -152,7 +153,7 @@ export const profilesService = {
     role: UserRole,
     input: UpdateCompanyProfileBody
   ): Promise<CompanyProfileDto> => {
-    if (role !== 'COMPANY' && role !== 'ADMIN') {
+    if (role !== 'COMPANY') {
       throw new ApiError('Only COMPANY users can update a company profile', 403, {
         code: 'FORBIDDEN'
       });

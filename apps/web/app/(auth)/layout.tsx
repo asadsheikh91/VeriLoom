@@ -6,7 +6,7 @@ const inter = Inter({
   display: 'swap',
 });
 
-/** Auth shell: lime gradient, grid, blur — matches SkillProof auth JSON theme */
+/** Auth shell: lime gradient, grid, blur — matches VeriLoom auth JSON theme */
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div

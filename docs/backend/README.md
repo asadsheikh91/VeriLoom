@@ -1,142 +1,183 @@
-# Backend (API) — SkillProof
+# Backend API reference
 
-The backend in `apps/api` provides the core domain API for SkillProof: authentication, profiles, tracks/tasks, submissions, evaluations, skill verification, and company candidate discovery.
+The **VeriLoom API** (`apps/api`) is an **Express** service written in **TypeScript**. It exposes JSON endpoints under `/api/*`, validates input with **Zod**, persists state in **PostgreSQL** via **Prisma**, and authenticates callers with **Clerk** session tokens (Bearer JWT).
 
-## What the backend does (functionality)
+## Responsibilities
 
-- **Authentication & authorization**
-  - Email/password auth with **JWT** access tokens.
-  - **Role-based access control** (RBAC) using `UserRole`: `INDIVIDUAL`, `COMPANY`, `ADMIN`.
-- **Profiles**
-  - Candidates maintain an **Individual profile** (name, links, bio).
-  - Companies maintain a **Company profile** (company metadata).
-- **Tracks & tasks**
-  - Skill **tracks** group tasks.
-  - **Tasks** belong to tracks and include instructions, expected output, difficulty, and status (`DRAFT`/`PUBLISHED`/`ARCHIVED`).
-- **Submissions**
-  - Candidates create task **submissions** (attempt number, repo URL, explanation, assets).
-  - Submissions move through states (`IN_PROGRESS` → `SUBMITTED`).
-  - Non-admin candidates can only submit for **published** tasks.
-- **Evaluations**
-  - Admins can start an evaluation for a submitted submission, with a time window.
-  - Candidates submit answers to evaluation questions during the window.
-  - Admins score answers and finalize evaluations.
-  - (Optional) **AI-assisted** question generation and answer scoring via an OpenAI provider when configured.
-- **Skill profiles**
-  - Candidates have per-track **SkillProfiles** with verified level and computed stats (average score, completed task count, last evaluated).
-  - Users (and admins) can trigger recomputation/refresh for a track.
-- **Company candidate discovery**
-  - Company users can list candidates, view a candidate’s detail, and compare candidates.
-  - Candidate visibility is restricted to candidates with **completed evaluations** in candidate detail.
+| Area | Description |
+|------|-------------|
+| Identity bridge | Maps Clerk `userId` → internal `User` row (`clerkUserId` unique) |
+| Authorization | Resolves effective role from DB + profiles; enforces `requireRole` per route |
+| Domain | Tracks, tasks, submissions, evaluations, skill profiles, company discovery, admin operations |
+| Contracts | Standard success/error JSON envelopes (see `@veriloom/shared-types`) |
 
-## Implemented API modules & routes (current)
+## Base URLs and health
 
-Base paths: `/api/*` (and an optional foundation `/api/v1/*` for health).
+| Method | Path | Auth | Description |
+|--------|------|------|---------------|
+| GET | `/api/health` | No | Liveness-style check |
+| GET | `/api/v1/health` | No | Same payload; versioned namespace for future use |
 
-### Health
+Successful health responses return `{ success: true, data: { status: 'ok' } }` (via shared `ok()` helper).
 
-- `GET /api/health`
-- `GET /api/v1/health`
+## Authentication
 
-### Auth
+All protected routes expect:
 
-- `POST /api/auth/register` (register `INDIVIDUAL` or `COMPANY`)
-- `POST /api/auth/login`
-- `GET /api/auth/me` (requires auth)
-- `GET /api/auth/me/profile` (requires auth; current user profile view)
+```http
+Authorization: Bearer <clerk_session_jwt>
+```
 
-### Profiles (requires auth + role)
+The API validates the token using **`CLERK_SECRET_KEY`**. After validation, **`resolveRequestAccess`** provisions or loads the internal user and sets **`req.localAuth`**.
 
-- `POST /api/profiles/individual` (role: `INDIVIDUAL`/`ADMIN`)
-- `GET /api/profiles/individual/me` (role: `INDIVIDUAL`/`ADMIN`)
-- `PATCH /api/profiles/individual/me` (role: `INDIVIDUAL`/`ADMIN`)
+There is **no** first-party `/api/auth/login` or `/api/auth/register`; registration and password recovery are handled in **Clerk** and the Next.js app.
 
-- `POST /api/profiles/company` (role: `COMPANY`/`ADMIN`)
-- `GET /api/profiles/company/me` (role: `COMPANY`/`ADMIN`)
-- `PATCH /api/profiles/company/me` (role: `COMPANY`/`ADMIN`)
+## Auth and onboarding
+
+| Method | Path | Middleware | Description |
+|--------|------|------------|-------------|
+| GET | `/api/auth/me` | `requireAuth` | Current user summary from DB (id, role resolution, onboarding flags) |
+| GET | `/api/auth/me/profile` | `requireAuth` | Profile view for current user |
+| POST | `/api/auth/resolve-role` | `requireAuth` | Set `INDIVIDUAL` or `COMPANY` role during onboarding |
+| POST | `/api/auth/complete-profile` | `requireAuth` | Complete profile fields after role selection |
+
+## Profiles
+
+Requires `requireAuth` + `requireRole` as noted.
+
+| Method | Path | Roles |
+|--------|------|--------|
+| POST | `/api/profiles/individual` | `INDIVIDUAL`, `ADMIN` |
+| GET | `/api/profiles/individual/me` | `INDIVIDUAL`, `ADMIN` |
+| PATCH | `/api/profiles/individual/me` | `INDIVIDUAL`, `ADMIN` |
+| POST | `/api/profiles/company` | `COMPANY`, `ADMIN` |
+| GET | `/api/profiles/company/me` | `COMPANY`, `ADMIN` |
+| PATCH | `/api/profiles/company/me` | `COMPANY`, `ADMIN` |
+
+## Tracks and tasks
 
 ### Tracks
 
-- `GET /api/tracks` (public)
-- `GET /api/tracks/:slugOrId` (public)
-- `POST /api/tracks` (role: `ADMIN`)
-- `PATCH /api/tracks/:trackId` (role: `ADMIN`)
+| Method | Path | Auth | Roles |
+|--------|------|------|--------|
+| GET | `/api/tracks` | No | List tracks |
+| GET | `/api/tracks/:slugOrId` | No | Track detail |
+| POST | `/api/tracks` | Yes | `ADMIN` |
+| PATCH | `/api/tracks/:trackId` | Yes | `ADMIN` |
 
 ### Tasks
 
-- `GET /api/tasks` (public; validated query filters)
-- `GET /api/tasks/:taskId` (public)
-- `POST /api/tasks` (role: `ADMIN`)
-- `PATCH /api/tasks/:taskId` (role: `ADMIN`)
+| Method | Path | Auth | Roles |
+|--------|------|------|--------|
+| GET | `/api/tasks` | No | List tasks (query validated) |
+| GET | `/api/tasks/:taskId` | No | Task detail |
+| POST | `/api/tasks` | Yes | `ADMIN` |
+| PATCH | `/api/tasks/:taskId` | Yes | `ADMIN` |
 
-### Submissions (requires auth)
+> **Note:** Admin track/task management is also mounted under `/api/admin/tracks` and `/api/admin/tasks` (same handlers, explicit admin prefix).
 
-- `POST /api/submissions` (role: `INDIVIDUAL`/`ADMIN`)
-- `GET /api/submissions/me` (current user)
-- `GET /api/submissions/me/:submissionId` (current user)
-- `PATCH /api/submissions/me/:submissionId/submit` (current user)
+## Submissions
 
-### Evaluations (requires auth)
+| Method | Path | Roles / notes |
+|--------|------|----------------|
+| POST | `/api/submissions` | `INDIVIDUAL`, `ADMIN` |
+| GET | `/api/submissions/me` | Authenticated |
+| GET | `/api/submissions/me/:submissionId` | Authenticated |
+| PATCH | `/api/submissions/me/:submissionId/submit` | `INDIVIDUAL`, `ADMIN` |
 
-- `POST /api/evaluations` (role: `ADMIN`)
-- `GET /api/evaluations/submission/:submissionId` (authenticated; admin or submission owner)
-- `GET /api/evaluations/:evaluationId/questions` (authenticated; admin or submission owner)
-- `POST /api/evaluations/:evaluationId/questions/generate` (role: `ADMIN`, optional AI)
-- `POST /api/evaluations/:evaluationId/answers` (role: `INDIVIDUAL`)
-- `POST /api/evaluations/:evaluationId/score-answers` (role: `ADMIN`, optional AI)
-- `POST /api/evaluations/:evaluationId/finalize` (role: `ADMIN`)
+## Evaluations
 
-### Skill profiles (requires auth)
+| Method | Path | Roles / notes |
+|--------|------|----------------|
+| POST | `/api/evaluations` | `ADMIN` — start evaluation for a submitted submission |
+| GET | `/api/evaluations/submission/:submissionId` | Authenticated — admin or submission owner |
+| GET | `/api/evaluations/:evaluationId/questions` | Authenticated — admin or submission owner |
+| POST | `/api/evaluations/:evaluationId/questions/generate` | `ADMIN` — optional AI when configured |
+| POST | `/api/evaluations/:evaluationId/answers` | `INDIVIDUAL` |
+| POST | `/api/evaluations/:evaluationId/score-answers` | `ADMIN` — optional AI when configured |
+| POST | `/api/evaluations/:evaluationId/finalize` | `ADMIN` |
 
-- `GET /api/skill-profiles/me` (current user)
-- `GET /api/skill-profiles/me/:trackId` (current user)
-- `POST /api/skill-profiles/refresh/:trackId` (role: `INDIVIDUAL`/`ADMIN`)
-- `POST /api/admin/skill-profiles/refresh/:userId/:trackId` (role: `ADMIN`)
+## Skill profiles
 
-### Company (requires auth; role: `COMPANY`)
+| Method | Path | Roles / notes |
+|--------|------|----------------|
+| GET | `/api/skill-profiles/me` | Authenticated |
+| GET | `/api/skill-profiles/me/:trackId` | Authenticated |
+| POST | `/api/skill-profiles/refresh/:trackId` | `INDIVIDUAL`, `ADMIN` |
+| POST | `/api/admin/skill-profiles/refresh/:userId/:trackId` | `ADMIN` |
 
-- `GET /api/company/candidates`
-- `GET /api/company/candidates/compare`
-- `GET /api/company/candidates/:userId`
+## Company (candidate discovery)
 
-### Admin (requires auth; role: `ADMIN`)
+All require `COMPANY`.
 
-- `POST /api/admin/tracks`
-- `PATCH /api/admin/tracks/:trackId`
-- `POST /api/admin/tasks`
-- `PATCH /api/admin/tasks/:taskId`
-- `GET /api/admin/users`
-- `GET /api/admin/users/:userId`
-- `GET /api/admin/evaluations`
-- `GET /api/admin/evaluations/:id`
+| Method | Path |
+|--------|------|
+| GET | `/api/company/candidates` |
+| GET | `/api/company/candidates/compare` |
+| GET | `/api/company/candidates/:userId` |
 
-## System / stack
+## Admin
 
-- **Language/runtime**: TypeScript on Node.js (repo requires Node `>=18`)
-- **Framework**: Express
-- **Database**: PostgreSQL
-- **ORM**: Prisma (`apps/api/prisma/schema.prisma`)
-- **Validation**: Zod (request validation middleware)
-- **Auth**: JWT bearer tokens + RBAC
-- **Security**: Helmet + CORS
-- **Logging**: Morgan + app logger utilities
-- **AI (optional)**: OpenAI provider (returns `501` when not configured)
+All routes require `ADMIN`.
 
-## Environment configuration
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/api/admin/tracks` | Create track |
+| PATCH | `/api/admin/tracks/:trackId` | Update track |
+| POST | `/api/admin/tasks` | Create task |
+| PATCH | `/api/admin/tasks/:taskId` | Update task |
+| GET | `/api/admin/users` | List users |
+| GET | `/api/admin/users/:userId` | User detail |
+| GET | `/api/admin/evaluations` | List evaluations |
+| GET | `/api/admin/evaluations/:id` | Evaluation detail |
 
-Env vars are validated at startup (Zod). See `.env.example`.
+## Technology stack
 
-Required:
+| Layer | Choice |
+|-------|--------|
+| Runtime | Node.js |
+| HTTP | Express 4 |
+| Auth (verify) | `@clerk/express` |
+| ORM | Prisma → PostgreSQL |
+| Validation | Zod |
+| Security headers | Helmet |
+| CORS | `cors` (origin from config) |
+| Logging | Morgan + internal logger |
+
+## Configuration
+
+Environment variables are parsed at startup (`apps/api/src/config/env.ts`). Required in all environments:
 
 - `DATABASE_URL`
-- `JWT_SECRET`
-- `JWT_EXPIRES_IN` (default `1d`)
-- `PORT` or `PORT_API` (default `4000`)
-- `CORS_ORIGIN` (optional; default `*`)
+- `CLERK_SECRET_KEY`
 
-Optional AI (only if enabling AI endpoints):
+Optional / conditional:
 
-- `AI_PROVIDER=openai`
-- `OPENAI_API_KEY`
-- `OPENAI_MODEL` (default: `gpt-4.1-mini`)
+- `PORT` or `PORT_API` (default **4000**)
+- `CORS_ORIGIN`
+- `NODE_ENV`
+- `BODY_LIMIT` (JSON body size)
+- **AI:** `AI_PROVIDER=openai`, `OPENAI_API_KEY`, `OPENAI_MODEL` — required together when AI features are enabled
 
+See root **`.env.example`** for a template.
+
+## Optional AI behavior
+
+When OpenAI is configured, evaluation flows may generate or score content through the AI module. If not configured, dependent endpoints should fail gracefully (e.g. not implemented or validation error per implementation). Do not log API keys.
+
+## Testing
+
+- **Unit / middleware tests:** Vitest (`apps/api/vitest.config.ts`), with Clerk resolution mocked in `tests/setup-env.ts` for deterministic JWT-based tests.
+- **Integration tests:** Under `tests/integration/`; require database and migrations.
+
+Run from `apps/api`:
+
+```bash
+pnpm test:run
+```
+
+## Related documentation
+
+- [Architecture](../ARCHITECTURE.md) — auth flow and system context
+- [Domain model](../DOMAIN.md) — business vocabulary
+- [Development](../DEVELOPMENT.md) — local setup

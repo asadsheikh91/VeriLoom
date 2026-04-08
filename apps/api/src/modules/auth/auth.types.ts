@@ -3,6 +3,7 @@ import type { UserRole } from '@prisma/client';
 export type AuthUser = {
   id: string;
   clerkUserId: string;
+  email: string | null;
   username: string | null;
   role: UserRole | null;
   roleResolved: boolean;

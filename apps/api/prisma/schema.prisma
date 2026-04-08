@@ -49,11 +49,36 @@ enum SubmissionAssetKind {
   SCREENSHOT
 }
 
+enum JobPostingStatus {
+  ACTIVE
+  PAUSED
+  ARCHIVED
+  EXPIRED
+}
+
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERNSHIP
+}
+
+enum JobResponseStatus {
+  NOT_STARTED
+  DRAFT
+  SUBMITTED
+}
+
 model User {
   id           String   @id @default(uuid()) @db.Uuid
+  /// External auth subject for the current IdP (today: Clerk `user_...`). Same as a `clerk_id` reference column.
   clerkUserId  String   @unique
+  /// Primary email stored locally; may be set on first provision from session claims, then maintained by product flows.
+  email        String?  @db.VarChar(320)
   username     String?
   role         UserRole @default(INDIVIDUAL)
+  bannedAt     DateTime?
+  banReason    String?
 
   individualProfile IndividualProfile?
   companyProfile    CompanyProfile?
@@ -61,6 +86,8 @@ model User {
   evaluationsGiven  Evaluation[]       @relation("EvaluationEvaluator")
   evaluationAnswers EvaluationAnswer[]
   skillProfiles     SkillProfile[]
+  jobPostings       JobPosting[]       @relation("CompanyJobPostings")
+  jobApplications   JobApplication[]   @relation("CandidateJobApplications")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -91,6 +118,8 @@ model CompanyProfile {
   website     String?
   industry    String?
   description String?
+  /// Server-managed: set when profile is created; never cleared via company self-service updates.
+  termsAcceptedAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -108,11 +137,92 @@ model SkillTrack {
 
   tasks         Task[]
   skillProfiles SkillProfile[]
+  jobPostings   JobPosting[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([slug])
+}
+
+model JobPosting {
+  id             String           @id @default(uuid()) @db.Uuid
+  companyUserId  String           @db.Uuid
+  trackId        String           @db.Uuid
+  title          String
+  location       String?
+  employmentType EmploymentType
+  description    String
+  instructions   String           @db.Text
+  dueAt          DateTime
+  status         JobPostingStatus @default(ACTIVE)
+  viewCount      Int              @default(0)
+
+  companyUser   User                     @relation("CompanyJobPostings", fields: [companyUserId], references: [id], onDelete: Cascade)
+  track         SkillTrack               @relation(fields: [trackId], references: [id], onDelete: Restrict)
+  attachments   JobPostingAttachment[]
+  applications  JobApplication[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([companyUserId])
+  @@index([trackId])
+  @@index([status])
+  @@index([dueAt])
+}
+
+model JobPostingAttachment {
+  id           String @id @default(uuid()) @db.Uuid
+  jobPostingId String @db.Uuid
+  storageKey   String
+  fileName     String
+  mimeType     String
+  fileSize     Int
+
+  jobPosting JobPosting @relation(fields: [jobPostingId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([jobPostingId])
+}
+
+model JobApplication {
+  id              String   @id @default(uuid()) @db.Uuid
+  jobPostingId    String   @db.Uuid
+  candidateUserId String   @db.Uuid
+  shortlisted     Boolean  @default(false)
+
+  responseStatus        JobResponseStatus @default(NOT_STARTED)
+  responseText          String?           @db.Text
+  responseSubmittedAt   DateTime?
+  responseStartedAt     DateTime?
+
+  jobPosting    JobPosting                   @relation(fields: [jobPostingId], references: [id], onDelete: Cascade)
+  candidate     User                         @relation("CandidateJobApplications", fields: [candidateUserId], references: [id], onDelete: Cascade)
+  responseFiles JobApplicationResponseFile[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([jobPostingId, candidateUserId])
+  @@index([jobPostingId])
+  @@index([candidateUserId])
+}
+
+model JobApplicationResponseFile {
+  id               String @id @default(uuid()) @db.Uuid
+  jobApplicationId String @db.Uuid
+  storageKey       String
+  fileName         String
+  mimeType         String
+  fileSize         Int
+
+  jobApplication JobApplication @relation(fields: [jobApplicationId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([jobApplicationId])
 }
 
 model Task {

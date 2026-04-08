@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
-import { clerkMiddleware } from '@clerk/express';
+import { clerkMiddleware } from './auth/clerk-express-gateway';
 import { registerRoutes } from './routes';
 import { errorMiddleware } from './middleware/error.middleware';
 import { notFoundMiddleware } from './middleware/not-found.middleware';
@@ -14,7 +14,8 @@ export const createApp = () => {
   app.use(helmet());
   app.use(
     cors({
-      origin: config.corsOrigin
+      origin: config.corsOrigin,
+      credentials: true,
     })
   );
   app.use(morgan('dev'));

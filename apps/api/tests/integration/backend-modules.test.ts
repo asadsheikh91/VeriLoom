@@ -92,11 +92,11 @@ const emailSeeds = {
 
 const integrationSuite = shouldRunIntegration && selectedModules.size ? describe : describe.skip;
 
-integrationSuite("SkillProof API — full module integration", () => {
+integrationSuite("VeriLoom API — full module integration", () => {
   const app = createTestApp();
 
   // OS-level mutex so DB reset/seed doesn't overlap across integration wrappers.
-  const lockPath = path.join(os.tmpdir(), `skillproof-integration.lock`);
+  const lockPath = path.join(os.tmpdir(), `veriloom-integration.lock`);
   let lockFd: fs.FileHandle | undefined;
 
   let adminId: string;

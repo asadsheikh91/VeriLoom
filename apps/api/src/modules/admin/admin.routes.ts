@@ -11,14 +11,21 @@ import { createTrackBodySchema, trackIdParamsSchema, updateTrackBodySchema } fro
 import { createTaskBodySchema, taskIdParamsSchema, updateTaskBodySchema } from '../tasks/tasks.validation';
 
 import {
+  adminDeleteJobPosting,
+  adminDeleteUserAccount,
   adminGetEvaluationById,
   adminGetUserById,
   adminListEvaluations,
-  adminListUsers
+  adminListJobPostings,
+  adminListUsers,
+  adminSuspendUser,
+  adminUnsuspendUser
 } from './admin.controller';
+import { companyJobIdParamsSchema } from '../company/company.validation';
 import {
   adminListEvaluationsQuerySchema,
   adminListUsersQuerySchema,
+  adminSuspendBodySchema,
   evaluationIdParamsSchema,
   userIdParamsSchema
 } from './admin.validation';
@@ -72,6 +79,30 @@ export const registerAdminModuleRoutes = (app: Express) => {
     asyncHandler(adminGetUserById)
   );
 
+  app.post(
+    '/api/admin/users/:userId/suspend',
+    requireAuth,
+    requireRole('ADMIN'),
+    validateRequest({ params: userIdParamsSchema, body: adminSuspendBodySchema }),
+    asyncHandler(adminSuspendUser)
+  );
+
+  app.post(
+    '/api/admin/users/:userId/unsuspend',
+    requireAuth,
+    requireRole('ADMIN'),
+    validateRequest({ params: userIdParamsSchema }),
+    asyncHandler(adminUnsuspendUser)
+  );
+
+  app.delete(
+    '/api/admin/users/:userId',
+    requireAuth,
+    requireRole('ADMIN'),
+    validateRequest({ params: userIdParamsSchema }),
+    asyncHandler(adminDeleteUserAccount)
+  );
+
   // Evaluations management (basic)
   app.get(
     '/api/admin/evaluations',
@@ -86,6 +117,21 @@ export const registerAdminModuleRoutes = (app: Express) => {
     requireRole('ADMIN'),
     validateRequest({ params: evaluationIdParamsSchema }),
     asyncHandler(adminGetEvaluationById)
+  );
+
+  app.get(
+    '/api/admin/job-postings',
+    requireAuth,
+    requireRole('ADMIN'),
+    asyncHandler(adminListJobPostings)
+  );
+
+  app.delete(
+    '/api/admin/job-postings/:jobId',
+    requireAuth,
+    requireRole('ADMIN'),
+    validateRequest({ params: companyJobIdParamsSchema }),
+    asyncHandler(adminDeleteJobPosting)
   );
 };
 

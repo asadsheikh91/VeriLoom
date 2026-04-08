@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ROUTES } from "@skillproof/shared-config";
+import { ROUTES } from "@veriloom/shared-config";
 import {
   ArrowRight,
   BadgeCheck,
@@ -33,7 +33,7 @@ const footerLinks = [
   { label: "How It Works", href: "#how-it-works" },
   { label: "For Individuals", href: "#individuals" },
   { label: "For Companies", href: "#companies" },
-  { label: "Contact", href: "mailto:hello@skillproof.com" },
+  { label: "Contact", href: "mailto:hello@veriloom.com" },
 ];
 
 const audienceCards = [
@@ -395,7 +395,7 @@ function SectionHeader({
   );
 }
 
-export default function SkillProofLandingPage() {
+export default function VeriLoomLandingPage() {
   return (
     <div className="min-h-screen bg-[#F8FCEF] text-[#1A1A1A] antialiased">
       <div className="relative overflow-hidden">
@@ -410,7 +410,7 @@ export default function SkillProofLandingPage() {
                 <ShieldCheck className="h-6 w-6" />
               </div>
               <span className="text-xl font-extrabold tracking-tight text-[#1A1A1A]">
-                SkillProof
+                VeriLoom
               </span>
             </Link>
 
@@ -453,10 +453,10 @@ export default function SkillProofLandingPage() {
                 Prove Your Skills, Get Hired Fairly
               </h1>
               <p className="mx-auto mt-6 max-w-3xl text-base leading-8 text-[#4B5563] sm:text-xl">
-                SkillProof helps students, self-taught learners, freelancers, and companies connect through real task-based skill verification.
+                VeriLoom helps students, self-taught learners, freelancers, and companies connect through real task-based skill verification.
               </p>
               <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
-                <PillButton primary>
+                <PillButton primary href={ROUTES.register}>
                   Get Started <ArrowRight className="h-4 w-4" />
                 </PillButton>
                 <PillButton>
@@ -505,7 +505,7 @@ export default function SkillProofLandingPage() {
 
         <section id="who-it-serves" className="pt-24 sm:pt-28">
           <SectionHeader
-            title="Who SkillProof Serves"
+            title="Who VeriLoom Serves"
             subtitle="Built for modern talent and practical hiring."
           />
           <div className="mt-12 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
@@ -528,7 +528,7 @@ export default function SkillProofLandingPage() {
         </section>
 
         <section id="features" className="pt-24 sm:pt-28">
-          <SectionHeader title="Why SkillProof Works" />
+          <SectionHeader title="Why VeriLoom Works" />
           <div className="mt-12 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
             {features.map((feature) => {
               const Icon = feature.icon;
@@ -577,7 +577,7 @@ export default function SkillProofLandingPage() {
                 Stop Hiring Based on Claims. Start Hiring Based on Proof.
               </h2>
               <p className="mx-auto mt-5 max-w-2xl text-base leading-8 text-[#3E4A2E] sm:text-lg">
-                Join SkillProof to showcase real ability or discover talent with confidence.
+                Join VeriLoom to showcase real ability or discover talent with confidence.
               </p>
               <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
                 <PillButton primary>Start as an Individual</PillButton>
@@ -595,8 +595,8 @@ export default function SkillProofLandingPage() {
               <ShieldCheck className="h-5 w-5" />
             </div>
             <div>
-              <p className="font-bold text-[#1A1A1A]">SkillProof</p>
-              <p className="text-sm text-[#6B7280]">© 2026 SkillProof. All rights reserved.</p>
+              <p className="font-bold text-[#1A1A1A]">VeriLoom</p>
+              <p className="text-sm text-[#6B7280]">© 2026 VeriLoom. All rights reserved.</p>
             </div>
           </div>
 

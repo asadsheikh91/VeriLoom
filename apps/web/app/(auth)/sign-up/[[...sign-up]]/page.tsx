@@ -1,5 +1,5 @@
 import { SignUp } from '@clerk/nextjs';
-import { ROUTES } from '@skillproof/shared-config';
+import { ROUTES } from '@veriloom/shared-config';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { AuthDecorations } from '@/components/auth/auth-decorations';
 import { clerkAuthAppearance } from '@/lib/auth-theme';

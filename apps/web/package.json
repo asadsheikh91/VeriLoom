@@ -1,5 +1,5 @@
 {
-  "name": "@skillproof/web",
+  "name": "@veriloom/web",
   "version": "1.0.0",
   "private": true,
   "scripts": {
@@ -10,9 +10,9 @@
   },
   "dependencies": {
     "@clerk/nextjs": "^5.7.5",
-    "@skillproof/shared-config": "workspace:*",
-    "@skillproof/shared-types": "workspace:*",
-    "@skillproof/shared-validation": "workspace:*",
+    "@veriloom/shared-config": "workspace:*",
+    "@veriloom/shared-types": "workspace:*",
+    "@veriloom/shared-validation": "workspace:*",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.577.0",

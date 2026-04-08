@@ -1,4 +1,4 @@
-import type { UserRole } from '@skillproof/shared-types';
+import type { UserRole } from '@veriloom/shared-types';
 
 export const resolvePostLoginRedirect = (role: UserRole | null | undefined) => {
   if (role === 'INDIVIDUAL') return '/dashboard/individual' as const;

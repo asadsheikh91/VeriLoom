@@ -1,4 +1,4 @@
-import { ROUTES } from '@skillproof/shared-config';
+import { ROUTES } from '@veriloom/shared-config';
 import { useAuth as useAuthContext } from '@/providers/AuthProvider';
 
 export const authRoutes = ROUTES;

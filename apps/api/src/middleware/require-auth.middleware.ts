@@ -11,7 +11,8 @@ const requireAuthImpl = async (req: Request, _res: Response, next: NextFunction)
     if (err instanceof ApiError) {
       return next(err);
     }
-    return next(new ApiError('Unauthorized', 401, { code: 'UNAUTHORIZED' }));
+    console.error('[requireAuth] unexpected error in resolveRequestAccess:', err);
+    return next(new ApiError('Internal server error', 500, { code: 'AUTH_RESOLVE_FAILED' }));
   }
 };
 

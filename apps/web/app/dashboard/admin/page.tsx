@@ -89,7 +89,10 @@ export default function AdminDashboardHome() {
     <RoleGuard allowedRoles={['ADMIN']}>
       <div>
         <h1 className="text-2xl font-semibold">Admin Dashboard</h1>
-        <p className="text-sm text-fg-muted mt-2">Manage users, content, and the evaluation pipeline.</p>
+        <p className="text-sm text-fg-muted mt-2">
+          Platform tools below; for trust & safety use <strong>Users</strong> (suspend/delete) and{' '}
+          <strong>Job postings</strong> (review/delete policy violations).
+        </p>
 
         {loading && <p className="mt-4">Loading...</p>}
         {error && <p className="mt-4 text-red-600">{error}</p>}

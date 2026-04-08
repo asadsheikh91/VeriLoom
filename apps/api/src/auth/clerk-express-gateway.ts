@@ -1,135 +1,99 @@
 import type { Request } from 'express';
-import type { UserRole } from '@prisma/client';
 import { getAuth, clerkClient } from '@clerk/express';
-import { logger } from '../utils/logger';
 
-const resolvePreferredUsername = (input: {
-  username?: string | null;
-  firstName?: string | null;
-  lastName?: string | null;
-}) => {
-  if (input.username && input.username.trim().length > 0) return input.username.trim();
-  const fullName = [input.firstName, input.lastName].filter(Boolean).join(' ').trim();
-  return fullName.length > 0 ? fullName : null;
+/**
+ * All Clerk SDK usage for the API is confined to this module.
+ * - Session verification: `getAuth(req)` only (JWT already verified by clerkMiddleware).
+ * - Optional IdP account lifecycle: delete user in Clerk when we remove them locally.
+ *
+ * We do not call Clerk's Users API to load profile/name/email for normal requests.
+ * First-time provisioning may read email/display hints from **session JWT claims only**.
+ */
+
+export type ClerkAccessContext = {
+  clerkUserId: string;
+  /** From verified session claims only; used when inserting a new `User` row. */
+  provisioningEmail: string | null;
+  provisioningDisplayName: string | null;
 };
 
-export type ClerkProvisioningSnapshot = {
-  username: string | null;
-  provider: string | null;
-  clerkCreatedAt: Date | null;
-  /** Claimed role from Clerk metadata — informational only; not used for API auth. */
-  publicMetadataRole: UserRole | undefined;
-  roleResolvedFlag: boolean | null;
+const pickString = (v: unknown): string | null => {
+  if (typeof v !== 'string') return null;
+  const s = v.trim();
+  return s.length ? s : null;
 };
 
-/** Clerk session → external user id (authentication only). */
-export function readClerkSessionUserId(req: Request): string | null {
-  const { userId } = getAuth(req);
-  return userId ?? null;
+const provisioningHintsFromSessionClaims = (
+  claims: Record<string, unknown> | null | undefined
+): { email: string | null; displayName: string | null } => {
+  if (!claims) {
+    return { email: null, displayName: null };
+  }
+
+  let email =
+    pickString(claims.email) ??
+    pickString(claims.primary_email_address) ??
+    pickString(claims.primaryEmailAddress);
+
+  if (!email && Array.isArray(claims.email_addresses)) {
+    const first = claims.email_addresses[0] as { email_address?: unknown } | undefined;
+    email = pickString(first?.email_address);
+  }
+
+  const fromGivenFamily = [pickString(claims.given_name), pickString(claims.family_name)]
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+  const fromFirstLast = [pickString(claims.first_name), pickString(claims.last_name)]
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+  const fromClerkCamel = [pickString(claims.firstName), pickString(claims.lastName)]
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+
+  const displayName =
+    pickString(claims.name) ||
+    (fromGivenFamily.length ? fromGivenFamily : null) ||
+    (fromFirstLast.length ? fromFirstLast : null) ||
+    pickString(claims.username) ||
+    (fromClerkCamel.length ? fromClerkCamel : null) ||
+    null;
+
+  return {
+    email,
+    displayName
+  };
+};
+
+/**
+ * Single entry point for Express request auth: verified session + Clerk user id + optional claim hints.
+ */
+export function readClerkAccessContext(req: Request): ClerkAccessContext | null {
+  const auth = getAuth(req);
+  const clerkUserId = auth.userId ?? null;
+
+  if (!clerkUserId) {
+    return null;
+  }
+
+  const claims = auth.sessionClaims as Record<string, unknown> | null | undefined;
+  const hints = provisioningHintsFromSessionClaims(claims ?? null);
+
+  return {
+    clerkUserId,
+    provisioningEmail: hints.email,
+    provisioningDisplayName: hints.displayName
+  };
 }
 
 /**
- * Fetch Clerk profile fields used for local user provisioning and mirror sync.
- * Returns null when the Clerk API call fails (local auth still proceeds with null username).
+ * Delete the user's account in Clerk (moderation). DB row must be removed separately.
  */
-export async function fetchClerkProvisioningSnapshot(
-  clerkUserId: string
-): Promise<ClerkProvisioningSnapshot | null> {
-  try {
-    const clerkUser = await clerkClient.users.getUser(clerkUserId);
-    const username = resolvePreferredUsername({
-      username: clerkUser.username,
-      firstName: clerkUser.firstName,
-      lastName: clerkUser.lastName
-    });
-    const provider = clerkUser.externalAccounts[0]?.provider || null;
-    const clerkCreatedAt = new Date(clerkUser.createdAt);
-    const metadataRole = clerkUser.publicMetadata?.role;
-    const publicMetadataRole =
-      metadataRole === 'INDIVIDUAL' || metadataRole === 'COMPANY' || metadataRole === 'ADMIN'
-        ? metadataRole
-        : undefined;
-    const roleResolved = clerkUser.privateMetadata?.roleResolved;
-    const roleResolvedFlag = typeof roleResolved === 'boolean' ? roleResolved : null;
-
-    return {
-      username,
-      provider,
-      clerkCreatedAt,
-      publicMetadataRole,
-      roleResolvedFlag
-    };
-  } catch (error) {
-    logger.warn('Could not fetch Clerk user profile for provisioning', {
-      clerkUserId,
-      reason: error instanceof Error ? error.message : 'unknown'
-    });
-    return null;
-  }
+export async function deleteClerkUserAccount(clerkUserId: string): Promise<void> {
+  await clerkClient.users.deleteUser(clerkUserId);
 }
 
-/** Push DB-canonical access state into Clerk public/private metadata (UX / JWT claims only). */
-export async function mirrorAccessStateToClerk(input: {
-  clerkUserId: string;
-  localUserId: string;
-  roleResolved: boolean;
-  resolvedRole: UserRole | undefined;
-}): Promise<void> {
-  const { clerkUserId, localUserId, roleResolved, resolvedRole } = input;
-  await clerkClient.users.updateUserMetadata(clerkUserId, {
-    ...(roleResolved
-      ? {
-          publicMetadata: {
-            role: resolvedRole
-          }
-        }
-      : {
-          publicMetadata: {
-            role: null
-          }
-        }),
-    privateMetadata: {
-      appUserId: localUserId,
-      roleResolved,
-      onboardingCompleted: roleResolved,
-      syncedAt: new Date().toISOString()
-    }
-  });
-}
-
-/** After role selection onboarding step — DB is already updated; Clerk mirrors for session UX. */
-export async function mirrorRoleSelectionToClerk(input: {
-  clerkUserId: string;
-  localUserId: string;
-  role: Exclude<UserRole, 'ADMIN'>;
-}): Promise<void> {
-  await clerkClient.users.updateUserMetadata(input.clerkUserId, {
-    publicMetadata: {
-      role: input.role
-    },
-    privateMetadata: {
-      appUserId: input.localUserId,
-      roleResolved: true,
-      roleResolvedAt: new Date().toISOString()
-    }
-  });
-}
-
-/** After profile completion — DB is already updated; Clerk mirrors for session UX. */
-export async function mirrorProfileCompletionToClerk(input: {
-  clerkUserId: string;
-  localUserId: string;
-  role: Exclude<UserRole, 'ADMIN'>;
-}): Promise<void> {
-  await clerkClient.users.updateUserMetadata(input.clerkUserId, {
-    publicMetadata: {
-      role: input.role
-    },
-    privateMetadata: {
-      appUserId: input.localUserId,
-      roleResolved: true,
-      onboardingCompleted: true,
-      onboardingCompletedAt: new Date().toISOString()
-    }
-  });
-}
+/** Re-export so `app.ts` only imports Clerk wiring from this module. */
+export { clerkMiddleware } from '@clerk/express';

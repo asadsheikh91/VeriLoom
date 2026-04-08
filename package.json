@@ -1,10 +1,10 @@
 {
-  "name": "skillproof",
+  "name": "veriloom",
   "private": true,
   "version": "1.0.0",
-  "description": "SkillProof monorepo - proof-of-skill hiring platform",
+  "description": "VeriLoom monorepo - proof-of-skill hiring platform",
   "scripts": {
-    "dev": "pnpm -C apps/web dev",
+    "dev": "pnpm --parallel --filter @veriloom/api --filter @veriloom/web run dev",
     "dev:web": "pnpm -C apps/web dev",
     "dev:api": "pnpm -C apps/api dev",
     "build": "pnpm -r build",

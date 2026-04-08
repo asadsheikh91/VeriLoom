@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ROUTES } from '@skillproof/shared-config';
+import { ROUTES } from '@veriloom/shared-config';
 import { TaskList } from '@/features/tasks/components/TaskList';
 
 export default function TasksPage() {
@@ -11,7 +11,7 @@ export default function TasksPage() {
             href={ROUTES.home}
             className="text-sm font-semibold text-brand-hover transition hover:text-brand"
           >
-            ← SkillProof
+            ← VeriLoom
           </Link>
           <div className="flex gap-4 text-sm font-medium">
             <Link href={ROUTES.login} className="text-fg-muted transition hover:text-fg">

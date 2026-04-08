@@ -1,8 +1,8 @@
 {
-  "name": "@skillproof/shared-config",
+  "name": "@veriloom/shared-config",
   "version": "1.0.0",
   "private": false,
-  "description": "Shared configuration and constants for SkillProof",
+  "description": "Shared configuration and constants for VeriLoom",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {

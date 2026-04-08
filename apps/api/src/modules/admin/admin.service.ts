@@ -1,8 +1,25 @@
 import type { UserRole } from '@prisma/client';
 import type { EvaluationStatus } from '@prisma/client';
+import { deleteClerkUserAccount } from '../../auth/clerk-express-gateway';
 import { ApiError } from '../../errors/ApiError';
+import { prisma } from '../../db/prisma';
 import { adminRepository } from './admin.repository';
 import type { AdminListEvaluationsQuery, AdminListUsersQuery } from './admin.validation';
+
+async function moderationTargetOrThrow(actorUserId: string, targetUserId: string) {
+  if (actorUserId === targetUserId) {
+    throw new ApiError('Cannot moderate your own account', 400, { code: 'INVALID_TARGET' });
+  }
+  const target = await prisma.user.findUnique({
+    where: { id: targetUserId },
+    select: { id: true, role: true, clerkUserId: true }
+  });
+  if (!target) throw new ApiError('User not found', 404, { code: 'NOT_FOUND' });
+  if (target.role === 'ADMIN') {
+    throw new ApiError('Cannot moderate administrator accounts', 403, { code: 'FORBIDDEN' });
+  }
+  return target;
+}
 
 export const adminService = {
   listUsers: async (role: UserRole, query: AdminListUsersQuery) => {
@@ -18,11 +35,14 @@ export const adminService = {
       users: rows.map((u) => ({
         id: u.id,
         clerkUserId: u.clerkUserId,
+        email: u.email,
         username: u.username,
         role: u.role,
         displayName:
           u.individualProfile?.fullName ?? u.companyProfile?.companyName ?? u.username ?? null,
         headline: u.individualProfile?.headline ?? null,
+        bannedAt: u.bannedAt?.toISOString() ?? null,
+        banReason: u.banReason,
         createdAt: u.createdAt.toISOString(),
         updatedAt: u.updatedAt.toISOString()
       })),
@@ -41,8 +61,11 @@ export const adminService = {
       user: {
         id: u.id,
         clerkUserId: u.clerkUserId,
+        email: u.email,
         username: u.username,
         role: u.role,
+        bannedAt: u.bannedAt?.toISOString() ?? null,
+        banReason: u.banReason,
         createdAt: u.createdAt.toISOString(),
         updatedAt: u.updatedAt.toISOString()
       },
@@ -133,6 +156,42 @@ export const adminService = {
         }))
       }))
     };
+  },
+
+  suspendUser: async (
+    role: UserRole,
+    actorUserId: string,
+    targetUserId: string,
+    reason?: string | null
+  ) => {
+    if (role !== 'ADMIN') throw new ApiError('Forbidden', 403, { code: 'FORBIDDEN' });
+    await moderationTargetOrThrow(actorUserId, targetUserId);
+    const trimmed = reason?.trim() || null;
+    await adminRepository.suspendUser(targetUserId, trimmed);
+    return { ok: true as const };
+  },
+
+  unsuspendUser: async (role: UserRole, actorUserId: string, targetUserId: string) => {
+    if (role !== 'ADMIN') throw new ApiError('Forbidden', 403, { code: 'FORBIDDEN' });
+    await moderationTargetOrThrow(actorUserId, targetUserId);
+    await adminRepository.unsuspendUser(targetUserId);
+    return { ok: true as const };
+  },
+
+  deleteUserAccount: async (role: UserRole, actorUserId: string, targetUserId: string) => {
+    if (role !== 'ADMIN') throw new ApiError('Forbidden', 403, { code: 'FORBIDDEN' });
+    const target = await moderationTargetOrThrow(actorUserId, targetUserId);
+    try {
+      await deleteClerkUserAccount(target.clerkUserId);
+    } catch (err) {
+      throw new ApiError(
+        err instanceof Error ? `Clerk delete failed: ${err.message}` : 'Clerk delete failed',
+        502,
+        { code: 'CLERK_DELETE_FAILED' }
+      );
+    }
+    await adminRepository.deleteUserById(target.id);
+    return { ok: true as const };
   }
 };
 

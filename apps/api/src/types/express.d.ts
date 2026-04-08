@@ -1,4 +1,4 @@
-import type { UserRole } from '@skillproof/shared-types';
+import type { UserRole } from '@veriloom/shared-types';
 
 declare global {
   namespace Express {

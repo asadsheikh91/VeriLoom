@@ -22,13 +22,16 @@ export default function DashboardLayoutWrapper({ children }: { children: ReactNo
     }
   }, [isLoading, user, router]);
 
-  if (isLoading || !user || !user.roleResolved || !user.role) {
+  // Only gate on auth bootstrap here. When `user` is null after a failed `/api/auth/me`,
+  // `ProtectedRoute` must mount so it can redirect to login — previously we returned a
+  // spinner for `!user` and never rendered `ProtectedRoute`, causing an infinite load.
+  if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-surface">
         <div
           className="h-10 w-10 animate-spin rounded-full border-2 border-brand border-t-transparent"
           role="status"
-          aria-label="Resolving account role"
+          aria-label="Loading"
         />
       </div>
     );
@@ -36,7 +39,17 @@ export default function DashboardLayoutWrapper({ children }: { children: ReactNo
 
   return (
     <ProtectedRoute>
-      <DashboardLayout>{children}</DashboardLayout>
+      {!user ? null : !user.roleResolved || !user.role ? (
+        <div className="flex min-h-screen items-center justify-center bg-surface">
+          <div
+            className="h-10 w-10 animate-spin rounded-full border-2 border-brand border-t-transparent"
+            role="status"
+            aria-label="Resolving account role"
+          />
+        </div>
+      ) : (
+        <DashboardLayout>{children}</DashboardLayout>
+      )}
     </ProtectedRoute>
   );
 }

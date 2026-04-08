@@ -1,8 +1,8 @@
 {
-  "name": "@skillproof/shared-validation",
+  "name": "@veriloom/shared-validation",
   "version": "1.0.0",
   "private": false,
-  "description": "Shared validation schemas for SkillProof",
+  "description": "Shared validation schemas for VeriLoom",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {

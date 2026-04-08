@@ -4,11 +4,7 @@ import { prisma } from '../db/prisma';
 import { ApiError } from '../errors/ApiError';
 import { logger } from '../utils/logger';
 import { resolveEffectiveUserRole } from './effective-role';
-import {
-  fetchClerkProvisioningSnapshot,
-  mirrorAccessStateToClerk,
-  readClerkSessionUserId
-} from './clerk-express-gateway';
+import { readClerkAccessContext } from './clerk-express-gateway';
 
 export type ResolvedRequestAccess = {
   userId: string;
@@ -18,36 +14,42 @@ export type ResolvedRequestAccess = {
 };
 
 /**
- * Authentication: Clerk session. Authorization context: DB user + profiles.
- * Provisions a local user row on first sight; keeps Clerk metadata mirrored from DB for UX only.
+ * Authentication: verified session → external subject id (today: Clerk user id from JWT).
+ * Authorization: DB User + profiles only.
+ * Provisioning: new User rows may copy email/display from **session claims only** (no Clerk Users API).
  */
 export async function resolveRequestAccess(req: Request): Promise<ResolvedRequestAccess> {
-  const clerkUserId = readClerkSessionUserId(req);
+  const access = readClerkAccessContext(req);
 
-  if (!clerkUserId) {
+  if (!access) {
     throw new ApiError('Unauthorized', 401, { code: 'UNAUTHORIZED' });
   }
+
+  const { clerkUserId, provisioningEmail, provisioningDisplayName } = access;
 
   const existingUser = await prisma.user.findUnique({
     where: { clerkUserId }
   });
 
-  const clerkSnapshot = await fetchClerkProvisioningSnapshot(clerkUserId);
-  const usernameFromClerk = clerkSnapshot?.username ?? null;
-
   const provisionedUser = existingUser
-    ? await prisma.user.update({
-        where: { id: existingUser.id },
-        data: {
-          username: usernameFromClerk ?? undefined
-        }
-      })
+    ? existingUser
     : await prisma.user.create({
         data: {
           clerkUserId,
-          username: usernameFromClerk
+          email: provisioningEmail,
+          username: provisioningDisplayName
         }
       });
+
+  if (provisionedUser.bannedAt) {
+    throw new ApiError(
+      provisionedUser.banReason?.trim()
+        ? `Account suspended: ${provisionedUser.banReason.trim()}`
+        : 'Account suspended',
+      403,
+      { code: 'ACCOUNT_SUSPENDED' }
+    );
+  }
 
   const [individualProfile, companyProfile] = await Promise.all([
     prisma.individualProfile.findUnique({ where: { userId: provisionedUser.id } }),
@@ -60,38 +62,12 @@ export async function resolveRequestAccess(req: Request): Promise<ResolvedReques
   });
   const roleResolved = Boolean(resolvedRole);
 
-  const clerkRole = clerkSnapshot?.publicMetadataRole;
-  const clerkRoleResolvedFlag = clerkSnapshot?.roleResolvedFlag;
-
-  const shouldMarkUnresolved = !roleResolved && (clerkRoleResolvedFlag !== false || clerkRole);
-  const shouldMarkResolved =
-    roleResolved &&
-    (clerkRole !== resolvedRole || clerkRoleResolvedFlag !== true || !existingUser);
-
-  if (shouldMarkResolved || shouldMarkUnresolved) {
-    try {
-      await mirrorAccessStateToClerk({
-        clerkUserId,
-        localUserId: provisionedUser.id,
-        roleResolved,
-        resolvedRole
-      });
-    } catch (error) {
-      logger.warn('Failed to sync Clerk role/onboarding metadata', {
-        clerkUserId,
-        localUserId: provisionedUser.id,
-        reason: error instanceof Error ? error.message : 'unknown'
-      });
-    }
-  }
-
   logger.info('Resolved local user auth', {
     localUserId: provisionedUser.id,
     clerkUserId,
     role: resolvedRole ?? null,
     roleResolved,
-    provider: clerkSnapshot?.provider ?? null,
-    clerkCreatedAt: clerkSnapshot?.clerkCreatedAt?.toISOString() ?? null
+    isNewUser: !existingUser
   });
 
   return { userId: provisionedUser.id, clerkUserId, role: resolvedRole, roleResolved };

@@ -1,8 +1,11 @@
-import type { UserRole } from '@skillproof/shared-types';
+import type { UserRole } from '@veriloom/shared-types';
 
+/**
+ * Typings for Clerk Dashboard / JWT shape only.
+ * VeriLoom authorization uses `/api/auth/me` and DB roles — not Clerk metadata claims.
+ */
 declare global {
   interface UserPublicMetadata {
-    /** Set in Clerk Dashboard (User → Public metadata) to match SkillProof role guards. */
     role?: UserRole;
   }
 

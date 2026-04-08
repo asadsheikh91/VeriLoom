@@ -13,7 +13,7 @@ import { verifyTestJwt } from "./helpers/test-jwt";
 loadDotEnv({ path: path.resolve(__dirname, "../.env") });
 
 process.env.NODE_ENV ??= "test";
-process.env.DATABASE_URL ??= "postgresql://test:test@127.0.0.1:5432/skillproof_test";
+process.env.DATABASE_URL ??= "postgresql://test:test@127.0.0.1:5432/veriloom_test";
 process.env.JWT_SECRET ??= "vitest-jwt-secret-do-not-use-in-production";
 process.env.CLERK_SECRET_KEY ??= "sk_test_vitest_placeholder_not_used_with_mock";
 

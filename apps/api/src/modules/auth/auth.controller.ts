@@ -29,8 +29,7 @@ export const meController = async (req: Request, res: Response): Promise<void> =
 export const resolveRoleController = async (req: Request, res: Response): Promise<void> => {
   try {
     const localUserId = req.localAuth?.userId;
-    const clerkUserId = req.localAuth?.clerkUserId;
-    if (!localUserId || !clerkUserId) {
+    if (!localUserId) {
       fail(res, 401, 'Unauthorized', { code: 'UNAUTHORIZED' });
       return;
     }
@@ -44,7 +43,6 @@ export const resolveRoleController = async (req: Request, res: Response): Promis
 
     const user = await authService.resolveRole({
       localUserId,
-      clerkUserId,
       role: body.role
     });
     ok(res, user);
@@ -61,13 +59,12 @@ export const resolveRoleController = async (req: Request, res: Response): Promis
 export const completeProfileController = async (req: Request, res: Response): Promise<void> => {
   try {
     const localUserId = req.localAuth?.userId;
-    const clerkUserId = req.localAuth?.clerkUserId;
-    if (!localUserId || !clerkUserId) {
+    if (!localUserId) {
       fail(res, 401, 'Unauthorized', { code: 'UNAUTHORIZED' });
       return;
     }
 
-    console.info('[auth.controller] complete-profile:start', { localUserId, clerkUserId });
+    console.info('[auth.controller] complete-profile:start', { localUserId });
     const body = req.body as {
       fullName?: unknown;
       role?: unknown;
@@ -94,7 +91,6 @@ export const completeProfileController = async (req: Request, res: Response): Pr
 
     const user = await authService.completeProfile({
       localUserId,
-      clerkUserId,
       fullName,
       role: body.role,
       companyName

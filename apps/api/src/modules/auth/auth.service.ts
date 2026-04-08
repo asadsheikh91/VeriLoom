@@ -5,7 +5,6 @@ import type { UserRole } from '@prisma/client';
 import { config } from '../../config';
 import { getSafeDbTarget } from '../../utils/db-target';
 import { resolveEffectiveUserRole } from '../../auth/effective-role';
-import { mirrorProfileCompletionToClerk, mirrorRoleSelectionToClerk } from '../../auth/clerk-express-gateway';
 
 const dashboardByRole: Record<UserRole, '/dashboard/individual' | '/dashboard/company' | '/dashboard/admin'> =
   {
@@ -23,6 +22,7 @@ const toAuthUser = (user: NonNullable<Awaited<ReturnType<typeof authRepository.f
   return {
     id: user.id,
     clerkUserId: user.clerkUserId,
+    email: user.email ?? null,
     username: user.username,
     role,
     roleResolved: Boolean(role),
@@ -47,7 +47,6 @@ export const authService = {
   },
   resolveRole: async (input: {
     localUserId: string;
-    clerkUserId: string;
     role: 'INDIVIDUAL' | 'COMPANY';
   }): Promise<AuthUser> => {
     const user = await authRepository.findById(input.localUserId);
@@ -61,13 +60,8 @@ export const authService = {
     }
 
     await authRepository.updateRole(user.id, input.role);
-    await mirrorRoleSelectionToClerk({
-      clerkUserId: input.clerkUserId,
-      localUserId: user.id,
-      role: input.role
-    });
 
-    const resolved = await authRepository.findByClerkUserId(input.clerkUserId);
+    const resolved = await authRepository.findByIdWithProfileMarkers(input.localUserId);
     if (!resolved) {
       throw new ApiError('User not found after role update', 404, { code: 'USER_NOT_FOUND' });
     }
@@ -75,14 +69,12 @@ export const authService = {
   },
   completeProfile: async (input: {
     localUserId: string;
-    clerkUserId: string;
     role: 'INDIVIDUAL' | 'COMPANY';
     fullName: string;
     companyName?: string;
   }): Promise<AuthUser> => {
     console.info('[auth.complete-profile] start', {
       localUserId: input.localUserId,
-      clerkUserId: input.clerkUserId,
       role: input.role,
       dbTarget: getSafeDbTarget(config.databaseUrl)
     });
@@ -113,26 +105,7 @@ export const authService = {
       throw new ApiError('User not found after onboarding save', 404, { code: 'USER_NOT_FOUND' });
     }
 
-    console.info('[auth.complete-profile] clerk-sync:start', {
-      clerkUserId: input.clerkUserId,
-      role: input.role
-    });
-    await mirrorProfileCompletionToClerk({
-      clerkUserId: input.clerkUserId,
-      localUserId: user.id,
-      role: input.role
-    });
-    console.info('[auth.complete-profile] clerk-sync:done', {
-      clerkUserId: input.clerkUserId
-    });
-
-    const resolved = await authRepository.findByClerkUserId(input.clerkUserId);
-    if (!resolved) {
-      throw new ApiError('User not found after onboarding metadata sync', 404, {
-        code: 'USER_NOT_FOUND'
-      });
-    }
-    const authUser = toAuthUser(resolved);
+    const authUser = toAuthUser(saved);
     console.info('[auth.complete-profile] redirect-target', {
       target: authUser.resolvedRedirect,
       role: authUser.role

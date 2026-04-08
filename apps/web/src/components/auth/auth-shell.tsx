@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ShieldCheck } from 'lucide-react';
-import { ROUTES } from '@skillproof/shared-config';
+import { ROUTES } from '@veriloom/shared-config';
 import { authColors } from '@/lib/auth-theme';
 
 type AuthShellProps = {
@@ -57,7 +57,7 @@ export function AuthShell({
               className="text-xl font-bold tracking-tight"
               style={{ color: authColors.text }}
             >
-              SkillProof
+              VeriLoom
             </span>
           </Link>
 
