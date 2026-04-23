@@ -27,14 +27,33 @@ export const compareCandidatesQuerySchema = z.object({
   userIds: uuidArrayFromQuery
 });
 
+const assessmentQuestionInlineSchema = z.object({
+  order: z.number().int().min(1).max(20),
+  questionText: z.string().min(10).max(5000),
+  maxMarks: z.number().int().min(1).max(100),
+  scoringCriteria: z.string().min(20).max(5000)
+});
+
 export const createCompanyJobBodySchema = z.object({
   title: z.string().min(1).max(200),
   trackId: z.string().uuid().optional(),
   location: z.string().max(200).optional().nullable(),
   employmentType: z.enum(['FULL_TIME', 'PART_TIME', 'CONTRACT', 'INTERNSHIP']),
+  workArrangement: z.enum(['REMOTE', 'ONSITE', 'HYBRID']).optional().default('ONSITE'),
+  jobField: z.string().max(100).optional().nullable(),
   description: z.string().min(1).max(20_000),
   instructions: z.string().min(1).max(500_000),
-  dueAt: z.string().datetime()
+  dueAt: z.string().datetime(),
+  /** Optional: create assessment questions inline with the job posting. */
+  assessmentQuestions: z
+    .array(assessmentQuestionInlineSchema)
+    .min(1)
+    .max(20)
+    .refine(
+      (qs) => qs.reduce((sum, q) => sum + q.maxMarks, 0) === 100,
+      'Assessment question marks must sum to exactly 100'
+    )
+    .optional()
 });
 
 export const companyJobIdParamsSchema = z.object({
@@ -43,6 +62,10 @@ export const companyJobIdParamsSchema = z.object({
 
 export const updateCompanyJobBodySchema = z.object({
   status: z.enum(['ACTIVE', 'PAUSED', 'ARCHIVED'])
+});
+
+export const extendJobDeadlineBodySchema = z.object({
+  dueAt: z.string().datetime()
 });
 
 export const jobApplicationIdParamsSchema = z.object({
@@ -54,11 +77,16 @@ export const shortlistApplicationBodySchema = z.object({
 });
 
 export const listPublishedJobsQuerySchema = z.object({
-  trackId: z.string().uuid().optional()
+  trackId: z.string().uuid().optional(),
+  location: z.string().max(200).optional(),
+  employmentType: z.enum(['FULL_TIME', 'PART_TIME', 'CONTRACT', 'INTERNSHIP']).optional(),
+  workArrangement: z.enum(['REMOTE', 'ONSITE', 'HYBRID']).optional(),
+  jobField: z.string().max(100).optional()
 });
 
 export const patchJobResponseBodySchema = z.object({
   text: z.string().max(50_000).optional().nullable(),
+  repoUrl: z.string().url().max(500).optional().nullable(),
   submit: z.boolean().optional()
 });
 
@@ -75,14 +103,14 @@ export const jobPostingAttachmentParamsSchema = z.object({
 export const jobFilePresignBodySchema = z.object({
   fileName: z.string().min(1).max(500),
   mimeType: z.string().min(1).max(200),
-  sizeBytes: z.number().int().positive().max(60 * 1024 * 1024)
+  sizeBytes: z.number().int().positive().max(10 * 1024 * 1024)
 });
 
 export const jobFileCompleteBodySchema = z.object({
   storageKey: z.string().min(1).max(600),
   fileName: z.string().min(1).max(500),
   mimeType: z.string().min(1).max(200),
-  sizeBytes: z.number().int().positive().max(60 * 1024 * 1024)
+  sizeBytes: z.number().int().positive().max(10 * 1024 * 1024)
 });
 
 export type ListCandidatesQuery = z.infer<typeof listCandidatesQuerySchema>;
@@ -95,3 +123,4 @@ export type CompanyJobIdParams = z.infer<typeof companyJobIdParamsSchema>;
 export type UpdateCompanyJobBody = z.infer<typeof updateCompanyJobBodySchema>;
 export type ListPublishedJobsQuery = z.infer<typeof listPublishedJobsQuerySchema>;
 export type PatchJobResponseBody = z.infer<typeof patchJobResponseBodySchema>;
+export type ExtendJobDeadlineBody = z.infer<typeof extendJobDeadlineBodySchema>;

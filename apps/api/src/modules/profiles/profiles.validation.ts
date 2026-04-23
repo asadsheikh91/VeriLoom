@@ -11,8 +11,11 @@ export const createIndividualProfileBodySchema = z.object({
   linkedinUrl: optionalString(2000)
 });
 
+/**
+ * fullName is intentionally excluded — it is locked after onboarding to
+ * prevent identity manipulation. Only supplementary fields are editable.
+ */
 export const updateIndividualProfileBodySchema = z.object({
-  fullName: z.string().min(1).max(500).optional(),
   headline: optionalString(500),
   bio: optionalString(5000),
   githubUrl: optionalString(2000),
@@ -27,8 +30,11 @@ export const createCompanyProfileBodySchema = z.object({
   description: optionalString(5000)
 });
 
+/**
+ * companyName is intentionally excluded — it is locked after onboarding to
+ * prevent identity manipulation. Only supplementary fields are editable.
+ */
 export const updateCompanyProfileBodySchema = z.object({
-  companyName: z.string().min(1).max(500).optional(),
   website: optionalString(2000),
   industry: optionalString(200),
   description: optionalString(5000)

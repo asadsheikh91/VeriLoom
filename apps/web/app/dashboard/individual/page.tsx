@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '@/lib/api-client';
 import { RoleGuard } from '@/components/guards/RoleGuard';
+import { IndividualDashboardSkeleton } from '@/components/individual-dashboard/DashboardSkeleton';
 import { useAuth } from '@/providers/AuthProvider';
 
 type SubmissionListItem = {
@@ -160,11 +161,7 @@ export default function IndividualDashboardHome() {
   return (
     <RoleGuard allowedRoles={['INDIVIDUAL']}>
       <div className="mx-auto w-full max-w-[1440px] space-y-6">
-        {loading && (
-          <p className="rounded-[24px] border border-[#e5e7eb] bg-white/90 px-6 py-8 text-center text-[#6b7280] shadow-sm">
-            Loading…
-          </p>
-        )}
+        {loading && <IndividualDashboardSkeleton />}
         {error && (
           <p className="rounded-[24px] border border-red-200 bg-red-50 px-6 py-4 text-red-700 shadow-sm" role="alert">
             {error}

@@ -4,6 +4,12 @@ import { useEffect, useState } from 'react';
 import type { Task } from '@veriloom/shared-types';
 import { useTasks } from '../hooks/useTasks';
 
+const DIFFICULTY_LABEL: Record<string, string> = {
+  BEGINNER: 'Beginner',
+  INTERMEDIATE: 'Intermediate',
+  ADVANCED: 'Advanced'
+};
+
 export function TaskList() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const { fetchTasks } = useTasks();
@@ -31,8 +37,9 @@ export function TaskList() {
         >
           <strong className="text-fg">{task.title}</strong>
           <span className="mt-1 block text-sm text-fg-muted">
-            {task.difficulty.toLowerCase()} · {task.estimatedDurationMinutes} min
+            {DIFFICULTY_LABEL[task.difficulty] ?? task.difficulty}
           </span>
+          <span className="mt-1 block text-xs text-fg-muted/70">{task.slug}</span>
         </li>
       ))}
     </ul>

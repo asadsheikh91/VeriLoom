@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { ok } from '../../utils/responses';
+import { ApiError } from '../../errors/ApiError';
 import { skillProfilesService } from './skill-profiles.service';
 import type {
   AdminRefreshParams,
@@ -35,8 +36,15 @@ export const getMySkillProfileForTrack = async (
   res: Response
 ): Promise<void> => {
   const params = (req.validated?.params ?? req.params) as MyTrackIdParams;
-  const result = await skillProfilesService.getMySkillProfileForTrack(getUserId(req), params.trackId);
-  ok(res, result);
+  const profile = await skillProfilesService.getMySkillProfileForTrack(getUserId(req), params.trackId);
+  if (!profile) {
+    throw new ApiError(
+      'Skill profile not yet computed for this track. Complete a task and call POST /api/skill-profiles/refresh/:trackId.',
+      404,
+      { code: 'SKILL_PROFILE_NOT_FOUND' }
+    );
+  }
+  ok(res, profile);
 };
 
 export const adminRefreshSkillProfileForUserTrack = async (

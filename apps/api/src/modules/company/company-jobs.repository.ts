@@ -1,4 +1,4 @@
-import type { EmploymentType, JobPostingStatus, JobResponseStatus } from '@prisma/client';
+import type { EmploymentType, JobPostingStatus, JobResponseStatus, WorkArrangement } from '@prisma/client';
 import { prisma } from '../../db/prisma';
 
 export const QUALIFIED_SCORE_THRESHOLD = 70;
@@ -8,7 +8,8 @@ const jobIncludePublic = {
   attachments: { orderBy: { createdAt: 'asc' as const } },
   companyUser: {
     select: { companyProfile: { select: { companyName: true } } }
-  }
+  },
+  _count: { select: { assessmentQuestions: true } }
 } as const;
 
 export const companyJobsRepository = {
@@ -21,10 +22,12 @@ export const companyJobsRepository = {
 
   createJobPosting: (input: {
     companyUserId: string;
-    trackId: string;
+    trackId?: string | null;
     title: string;
     location?: string | null;
     employmentType: EmploymentType;
+    workArrangement?: WorkArrangement;
+    jobField?: string | null;
     description: string;
     instructions: string;
     dueAt: Date;
@@ -32,10 +35,12 @@ export const companyJobsRepository = {
     return prisma.jobPosting.create({
       data: {
         companyUserId: input.companyUserId,
-        trackId: input.trackId,
+        trackId: input.trackId ?? null,
         title: input.title.trim(),
         location: input.location?.trim() || null,
         employmentType: input.employmentType,
+        workArrangement: input.workArrangement ?? 'ONSITE',
+        jobField: input.jobField?.trim() || null,
         description: input.description.trim(),
         instructions: input.instructions,
         dueAt: input.dueAt,
@@ -46,6 +51,12 @@ export const companyJobsRepository = {
       }
     });
   },
+
+  extendDeadline: (jobId: string, companyUserId: string, newDueAt: Date) =>
+    prisma.jobPosting.updateMany({
+      where: { id: jobId, companyUserId },
+      data: { dueAt: newDueAt }
+    }),
 
   createJobPostingAttachment: (data: {
     jobPostingId: string;
@@ -78,12 +89,22 @@ export const companyJobsRepository = {
     });
   },
 
-  listPublishedJobs: (trackId?: string) =>
-    prisma.jobPosting.findMany({
-      where: {
-        status: 'ACTIVE',
-        ...(trackId ? { trackId } : {})
-      },
+  listPublishedJobs: (filters?: {
+    trackId?: string;
+    location?: string;
+    employmentType?: EmploymentType;
+    workArrangement?: WorkArrangement;
+    jobField?: string;
+  }) => {
+    const where: Record<string, unknown> = { status: 'ACTIVE' };
+    if (filters?.trackId) where.trackId = filters.trackId;
+    if (filters?.location) where.location = { contains: filters.location, mode: 'insensitive' };
+    if (filters?.employmentType) where.employmentType = filters.employmentType;
+    if (filters?.workArrangement) where.workArrangement = filters.workArrangement;
+    if (filters?.jobField) where.jobField = { contains: filters.jobField, mode: 'insensitive' };
+
+    return prisma.jobPosting.findMany({
+      where,
       include: {
         track: { select: { id: true, title: true, slug: true } },
         companyUser: {
@@ -92,7 +113,8 @@ export const companyJobsRepository = {
         _count: { select: { applications: true } }
       },
       orderBy: { dueAt: 'asc' }
-    }),
+    });
+  },
 
   listAllJobsForAdmin: () =>
     prisma.jobPosting.findMany({
@@ -119,7 +141,8 @@ export const companyJobsRepository = {
         attachments: { orderBy: { createdAt: 'asc' } },
         companyUser: {
           select: { companyProfile: { select: { companyName: true } } }
-        }
+        },
+        _count: { select: { assessmentQuestions: true } }
       }
     });
   },
@@ -169,6 +192,7 @@ export const companyJobsRepository = {
     data: {
       responseStatus?: JobResponseStatus;
       responseText?: string | null;
+      repoUrl?: string | null;
       responseSubmittedAt?: Date | null;
       responseStartedAt?: Date | null;
     }

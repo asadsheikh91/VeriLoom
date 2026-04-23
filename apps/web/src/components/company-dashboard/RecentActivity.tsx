@@ -1,5 +1,6 @@
 'use client';
 
+import { formatDateTime } from '@/lib/format-date';
 import type { ActivityItem } from '@/types/company-dashboard';
 
 const LABELS: Record<string, string> = {
@@ -31,7 +32,7 @@ export function RecentActivity({ items }: { items: ActivityItem[] }) {
             <span className="flex-1 text-sm text-[#1f2937]">{item.title}</span>
             {item.detail ? <span className="text-sm text-[#6b7280]">{item.detail}</span> : null}
             <time className="text-xs text-[#9ca3af]" dateTime={item.at}>
-              {new Date(item.at).toLocaleString()}
+              {formatDateTime(item.at)}
             </time>
           </li>
         ))}

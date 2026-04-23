@@ -14,7 +14,8 @@ import type {
   ListPublishedJobsQuery,
   PatchJobResponseBody,
   UpdateCompanyJobBody,
-  ShortlistApplicationBody
+  ShortlistApplicationBody,
+  ExtendJobDeadlineBody
 } from './company.validation';
 import { jobFileCompleteBodySchema, jobFilePresignBodySchema } from './company.validation';
 
@@ -94,7 +95,21 @@ export const shortlistJobApplication = async (req: Request, res: Response): Prom
 export const listPublishedJobs = async (req: Request, res: Response): Promise<void> => {
   requireLocalUserId(req);
   const query = (req.validated?.query ?? req.query) as ListPublishedJobsQuery;
-  const result = await companyJobsService.listPublishedJobs(query.trackId);
+  const result = await companyJobsService.listPublishedJobs({
+    trackId: query.trackId,
+    location: query.location,
+    employmentType: query.employmentType,
+    workArrangement: query.workArrangement,
+    jobField: query.jobField
+  });
+  ok(res, result);
+};
+
+export const extendJobDeadline = async (req: Request, res: Response): Promise<void> => {
+  const companyUserId = requireLocalUserId(req);
+  const params = (req.validated?.params ?? req.params) as CompanyJobIdParams;
+  const body = (req.validated?.body ?? req.body) as ExtendJobDeadlineBody;
+  const result = await companyJobsService.extendJobDeadline(companyUserId, params.jobId, body.dueAt);
   ok(res, result);
 };
 
@@ -192,6 +207,7 @@ export const patchJobResponse = async (req: Request, res: Response): Promise<voi
   const body = (req.validated?.body ?? req.body) as PatchJobResponseBody;
   const result = await companyJobsService.patchJobResponse(params.jobId, candidateUserId, {
     text: body.text,
+    repoUrl: body.repoUrl,
     submit: body.submit
   });
   ok(res, result);

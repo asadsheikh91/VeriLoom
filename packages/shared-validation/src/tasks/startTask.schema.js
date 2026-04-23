@@ -1,4 +1,3 @@
-import { z } from 'zod';
-export const startTaskSchema = z.object({
-    taskId: z.string().uuid()
-});
+// THIS FILE IS A STALE COMPILED ARTIFACT — DO NOT EDIT OR IMPORT.
+// Source of truth: src/tasks/startTask.schema.ts
+// This file is listed in .gitignore and will be removed once the repo is re-cloned.

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { ApiClientError, apiRequest } from '@/lib/api-client';
+import { formatDateTime } from '@/lib/format-date';
 import { RoleGuard } from '@/components/guards/RoleGuard';
 import { useAuth } from '@/providers/AuthProvider';
 
@@ -101,7 +102,9 @@ export default function AdminJobPostingsPage() {
                     {j.status}
                     {j.isPastDue && j.status === 'ACTIVE' ? ' (due passed)' : ''}
                   </td>
-                  <td className="px-4 py-3 text-fg-muted">{new Date(j.dueAt).toLocaleString()}</td>
+                  <td className="px-4 py-3 text-fg-muted">
+                    {formatDateTime(j.dueAt)}
+                  </td>
                   <td className="px-4 py-3 text-fg-muted">{j.applicantCount}</td>
                   <td className="px-4 py-3">
                     <button

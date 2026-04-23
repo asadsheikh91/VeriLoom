@@ -14,6 +14,11 @@ export const config = {
     openai: {
       apiKey: env.OPENAI_API_KEY,
       model: env.OPENAI_MODEL ?? 'gpt-4.1-mini'
+    },
+    claude: {
+      apiKey: env.ANTHROPIC_API_KEY,
+      // claude-sonnet-4-5 is the best cost/performance for evaluation workloads.
+      model: env.ANTHROPIC_MODEL ?? 'claude-sonnet-4-5'
     }
   },
   api: {
@@ -27,6 +32,21 @@ export const config = {
       max: 20,
       message: 'Too many attempts'
     }
+  },
+  storage: {
+    /**
+     * R2 config is non-null when all four R2_* vars are present (validated at startup).
+     * When null, the app falls back to local disk storage under localUploadDir.
+     */
+    r2: env.R2_ACCOUNT_ID
+      ? {
+          accountId: env.R2_ACCOUNT_ID,
+          accessKeyId: env.R2_ACCESS_KEY_ID!,
+          secretAccessKey: env.R2_SECRET_ACCESS_KEY!,
+          bucketName: env.R2_BUCKET_NAME!
+        }
+      : null,
+    localUploadDir: env.LOCAL_UPLOAD_DIR ?? null
   }
 } as const;
 

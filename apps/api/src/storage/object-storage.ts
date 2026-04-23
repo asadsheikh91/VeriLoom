@@ -8,6 +8,7 @@ import {
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { createReadStream, promises as fs } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { config } from '../config';
 
 class ObjectStorageError extends Error {
   constructor(message: string, readonly code: string, readonly cause?: unknown) {
@@ -16,41 +17,22 @@ class ObjectStorageError extends Error {
   }
 }
 
-const getR2Config = () => ({
-  accountId: process.env.R2_ACCOUNT_ID?.trim() ?? '',
-  accessKeyId: process.env.R2_ACCESS_KEY_ID?.trim() ?? '',
-  secretAccessKey: process.env.R2_SECRET_ACCESS_KEY?.trim() ?? '',
-  bucketName: process.env.R2_BUCKET_NAME?.trim() ?? ''
-});
-
-const r2Mode = (): 'enabled' | 'disabled' | 'invalid' => {
-  const cfg = getR2Config();
-  const values = [cfg.accountId, cfg.accessKeyId, cfg.secretAccessKey, cfg.bucketName];
-  const provided = values.filter(Boolean).length;
-  if (provided === 0) return 'disabled';
-  if (provided === values.length) return 'enabled';
-  return 'invalid';
-};
+// config.storage.r2 is non-null only when all four R2_* vars passed Zod validation at startup.
+// Partial config is impossible here — the schema rejects it before the process boots.
+const isR2Enabled = (): boolean => config.storage.r2 !== null;
 
 let s3Client: S3Client | null = null;
 
 const getS3 = (): S3Client => {
-  const mode = r2Mode();
-  if (mode === 'invalid') {
-    throw new ObjectStorageError(
-      'R2 configuration is incomplete. Set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_BUCKET_NAME.',
-      'R2_CONFIG_INCOMPLETE'
-    );
-  }
-  if (mode === 'disabled') throw new ObjectStorageError('R2 is not configured', 'R2_DISABLED');
+  const r2 = config.storage.r2;
+  if (!r2) throw new ObjectStorageError('R2 is not configured', 'R2_DISABLED');
   if (!s3Client) {
-    const cfg = getR2Config();
     s3Client = new S3Client({
       region: 'auto',
-      endpoint: `https://${cfg.accountId}.r2.cloudflarestorage.com`,
+      endpoint: `https://${r2.accountId}.r2.cloudflarestorage.com`,
       credentials: {
-        accessKeyId: cfg.accessKeyId,
-        secretAccessKey: cfg.secretAccessKey
+        accessKeyId: r2.accessKeyId,
+        secretAccessKey: r2.secretAccessKey
       }
     });
   }
@@ -58,25 +40,16 @@ const getS3 = (): S3Client => {
 };
 
 const localRoot = () =>
-  resolve(process.env.LOCAL_UPLOAD_DIR?.trim() || join(process.cwd(), 'uploads', 'objects'));
+  resolve(config.storage.localUploadDir ?? join(process.cwd(), 'uploads', 'objects'));
 
 const localPath = (key: string) => join(localRoot(), key);
 
 export const objectStorage = {
-  mode: (): 'r2' | 'local' => {
-    const mode = r2Mode();
-    if (mode === 'invalid') {
-      throw new ObjectStorageError(
-        'R2 configuration is incomplete. Set all four R2_* variables or none.',
-        'R2_CONFIG_INCOMPLETE'
-      );
-    }
-    return mode === 'enabled' ? 'r2' : 'local';
-  },
+  mode: (): 'r2' | 'local' => (isR2Enabled() ? 'r2' : 'local'),
 
   async putObject(key: string, body: Buffer, contentType: string): Promise<void> {
-    if (objectStorage.mode() === 'r2') {
-      const bucket = getR2Config().bucketName;
+    if (isR2Enabled()) {
+      const bucket = config.storage.r2!.bucketName;
       try {
         await getS3().send(
           new PutObjectCommand({
@@ -97,8 +70,8 @@ export const objectStorage = {
   },
 
   async deleteObject(key: string): Promise<void> {
-    if (objectStorage.mode() === 'r2') {
-      const bucket = getR2Config().bucketName;
+    if (isR2Enabled()) {
+      const bucket = config.storage.r2!.bucketName;
       try {
         await getS3().send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
         return;
@@ -114,8 +87,8 @@ export const objectStorage = {
   },
 
   async presignedGetUrl(key: string, fileName: string, expiresSeconds = 900): Promise<string | null> {
-    if (objectStorage.mode() !== 'r2') return null;
-    const bucket = getR2Config().bucketName;
+    if (!isR2Enabled()) return null;
+    const bucket = config.storage.r2!.bucketName;
     const cmd = new GetObjectCommand({
       Bucket: bucket,
       Key: key,
@@ -132,10 +105,10 @@ export const objectStorage = {
    * Presigned PUT for browser → R2 direct upload. Client must send the same Content-Type header.
    */
   async presignedPutUrl(key: string, contentType: string, expiresSeconds = 900): Promise<string> {
-    if (objectStorage.mode() !== 'r2') {
+    if (!isR2Enabled()) {
       throw new ObjectStorageError('Presigned upload requires R2', 'R2_PRESIGNED_PUT_UNAVAILABLE');
     }
-    const bucket = getR2Config().bucketName;
+    const bucket = config.storage.r2!.bucketName;
     const cmd = new PutObjectCommand({
       Bucket: bucket,
       Key: key,
@@ -152,8 +125,8 @@ export const objectStorage = {
   async headObjectMeta(
     key: string
   ): Promise<{ contentLength: number; contentType: string | undefined } | null> {
-    if (objectStorage.mode() === 'r2') {
-      const bucket = getR2Config().bucketName;
+    if (isR2Enabled()) {
+      const bucket = config.storage.r2!.bucketName;
       try {
         const out = await getS3().send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
         const len = out.ContentLength;
@@ -179,15 +152,15 @@ export const objectStorage = {
   },
 
   createReadStream(key: string) {
-    if (objectStorage.mode() === 'r2') {
+    if (isR2Enabled()) {
       throw new Error('Streaming reads are only supported for local storage; use presigned URL for R2');
     }
     return createReadStream(localPath(key));
   },
 
   async readFileBuffer(key: string): Promise<Buffer> {
-    if (objectStorage.mode() === 'r2') {
-      const bucket = getR2Config().bucketName;
+    if (isR2Enabled()) {
+      const bucket = config.storage.r2!.bucketName;
       try {
         const out = await getS3().send(new GetObjectCommand({ Bucket: bucket, Key: key }));
         const bytes = await out.Body?.transformToByteArray();

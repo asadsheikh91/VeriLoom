@@ -13,3 +13,7 @@ coverage
 
 apps/api/uploads/
 
+# Compiled JS artifacts from shared packages (TypeScript source is the truth)
+packages/shared-validation/src/**/*.js
+packages/shared-types/src/**/*.js
+packages/shared-config/src/**/*.js

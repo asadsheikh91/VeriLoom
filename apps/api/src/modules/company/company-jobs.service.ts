@@ -5,6 +5,7 @@ import { ApiError } from '../../errors/ApiError';
 import { prisma } from '../../db/prisma';
 import { objectStorage } from '../../storage/object-storage';
 import { tracksRepository } from '../tracks/tracks.repository';
+import { enqueueStage1Evaluation } from '../../queue/queue';
 import {
   companyJobsRepository,
   QUALIFIED_SCORE_THRESHOLD,
@@ -273,42 +274,25 @@ export const companyJobsService = {
       trackId?: string;
       location?: string | null;
       employmentType: 'FULL_TIME' | 'PART_TIME' | 'CONTRACT' | 'INTERNSHIP';
+      workArrangement?: 'REMOTE' | 'ONSITE' | 'HYBRID';
+      jobField?: string | null;
       description: string;
       instructions: string;
       dueAt: string;
+      assessmentQuestions?: Array<{
+        order: number;
+        questionText: string;
+        maxMarks: number;
+        scoringCriteria: string;
+      }>;
     }
   ) => {
     let resolvedTrackId = input.trackId;
     if (resolvedTrackId) {
       const track = await tracksRepository.findById(resolvedTrackId);
       if (!track) throw new ApiError('Skill track not found', 404, { code: 'TRACK_NOT_FOUND' });
-    } else {
-      const existingTracks = await tracksRepository.findAll();
-      if (existingTracks[0]) {
-        resolvedTrackId = existingTracks[0].id;
-      } else {
-        try {
-          const created = await tracksRepository.create({
-            title: 'General',
-            slug: 'general',
-            description: 'Default track used by job postings when no specific track is selected.'
-          });
-          resolvedTrackId = created.id;
-        } catch (error) {
-          if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-            const existingGeneral = await tracksRepository.findBySlug('general');
-            if (!existingGeneral) {
-              throw new ApiError('Could not initialize default job track', 500, {
-                code: 'DEFAULT_TRACK_INIT_FAILED'
-              });
-            }
-            resolvedTrackId = existingGeneral.id;
-          } else {
-            throw error;
-          }
-        }
-      }
     }
+    // If no trackId provided, leave it null — Model B jobs don't require a track.
 
     const dueAt = new Date(input.dueAt);
     if (Number.isNaN(dueAt.getTime())) {
@@ -320,14 +304,34 @@ export const companyJobsService = {
 
     const job = await companyJobsRepository.createJobPosting({
       companyUserId,
-      trackId: resolvedTrackId,
+      trackId: resolvedTrackId ?? null,
       title: input.title,
       location: input.location,
       employmentType: input.employmentType,
+      workArrangement: input.workArrangement ?? 'ONSITE',
+      jobField: input.jobField,
       description: input.description,
       instructions: input.instructions,
       dueAt
     });
+
+    // Inline assessment questions
+    if (input.assessmentQuestions?.length) {
+      await prisma.$transaction(
+        input.assessmentQuestions.map((q) =>
+          prisma.jobAssessmentQuestion.create({
+            data: {
+              jobPostingId: job.id,
+              order: q.order,
+              questionText: q.questionText.trim(),
+              maxMarks: q.maxMarks,
+              scoringCriteria: q.scoringCriteria.trim()
+            }
+          })
+        )
+      );
+    }
+
     return {
       job: {
         id: job.id,
@@ -336,10 +340,33 @@ export const companyJobsService = {
         track: job.track,
         location: job.location,
         employmentType: job.employmentType,
+        workArrangement: job.workArrangement,
+        jobField: job.jobField,
         dueAt: job.dueAt.toISOString(),
         createdAt: job.createdAt.toISOString()
       }
     };
+  },
+
+  extendJobDeadline: async (companyUserId: string, jobId: string, newDueAt: string) => {
+    const job = await companyJobsRepository.findJobForCompany(jobId, companyUserId);
+    if (!job) throw new ApiError('Job not found', 404, { code: 'NOT_FOUND' });
+
+    const newDate = new Date(newDueAt);
+    if (Number.isNaN(newDate.getTime())) {
+      throw new ApiError('Invalid due date', 400, { code: 'INVALID_DUE' });
+    }
+    if (newDate <= job.dueAt) {
+      throw new ApiError(
+        'New deadline must be later than the current deadline — deadlines can only be extended, not shortened',
+        400,
+        { code: 'DEADLINE_NOT_EXTENDED' }
+      );
+    }
+
+    const res = await companyJobsRepository.extendDeadline(jobId, companyUserId, newDate);
+    if (res.count === 0) throw new ApiError('Job not found', 404, { code: 'NOT_FOUND' });
+    return { ok: true, dueAt: newDate.toISOString() };
   },
 
   addJobAttachments: async (companyUserId: string, jobId: string, files: Express.Multer.File[]) => {
@@ -569,9 +596,15 @@ export const companyJobsService = {
     return { ok: true, alreadyApplied: false };
   },
 
-  listPublishedJobs: async (trackId?: string) => {
+  listPublishedJobs: async (filters?: {
+    trackId?: string;
+    location?: string;
+    employmentType?: 'FULL_TIME' | 'PART_TIME' | 'CONTRACT' | 'INTERNSHIP';
+    workArrangement?: 'REMOTE' | 'ONSITE' | 'HYBRID';
+    jobField?: string;
+  }) => {
     await companyJobsService.refreshJobStatuses();
-    const rows = await companyJobsRepository.listPublishedJobs(trackId);
+    const rows = await companyJobsRepository.listPublishedJobs(filters);
     const now = new Date();
     return {
       jobs: rows.map((j) => ({
@@ -579,6 +612,10 @@ export const companyJobsService = {
         title: j.title,
         dueAt: j.dueAt.toISOString(),
         track: j.track,
+        location: j.location,
+        employmentType: j.employmentType,
+        workArrangement: j.workArrangement,
+        jobField: j.jobField,
         organizationName: j.companyUser.companyProfile?.companyName ?? 'Company',
         applicantCount: j._count.applications,
         isPastDue: j.dueAt < now
@@ -600,7 +637,8 @@ export const companyJobsService = {
           attachments: { orderBy: { createdAt: 'asc' } },
           companyUser: {
             select: { companyProfile: { select: { companyName: true } } }
-          }
+          },
+          _count: { select: { assessmentQuestions: true } }
         }
       });
       if (!any) throw new ApiError('Job not found', 404, { code: 'NOT_FOUND' });
@@ -626,9 +664,11 @@ export const companyJobsService = {
       dueAt: Date;
       location: string | null;
       employmentType: string;
+      workArrangement?: string;
+      jobField?: string | null;
       status?: string;
       viewCount?: number;
-      track: { id: string; title: string; slug: string };
+      track: { id: string; title: string; slug: string } | null;
       attachments: Array<{
         id: string;
         fileName: string;
@@ -636,6 +676,7 @@ export const companyJobsService = {
         fileSize: number;
       }>;
       companyUser: { companyProfile: { companyName: string | null } | null };
+      _count?: { assessmentQuestions: number };
     },
     isOwnerPreview: boolean
   ) {
@@ -650,7 +691,9 @@ export const companyJobsService = {
         dueAt: row.dueAt.toISOString(),
         location: row.location,
         employmentType: row.employmentType,
-        track: row.track,
+        workArrangement: row.workArrangement ?? null,
+        jobField: row.jobField ?? null,
+        track: row.track ?? null,
         organizationName: isOwnerPreview
           ? row.companyUser.companyProfile?.companyName ?? 'Your organization'
           : row.companyUser.companyProfile?.companyName ?? 'Company',
@@ -661,6 +704,7 @@ export const companyJobsService = {
           fileSize: a.fileSize
         })),
         dueCountdown: { totalMs: Math.max(0, msLeft), isPastDue: msLeft <= 0 },
+        hasAssessment: (row._count?.assessmentQuestions ?? 0) > 0,
         ...(row.status !== undefined ? { status: row.status } : {})
       }
     };
@@ -676,6 +720,7 @@ export const companyJobsService = {
     id: string;
     responseStatus: string;
     responseText: string | null;
+    repoUrl?: string | null;
     responseSubmittedAt: Date | null;
     responseStartedAt: Date | null;
     responseFiles: Array<{ id: string; fileName: string; mimeType: string; fileSize: number }>;
@@ -684,6 +729,7 @@ export const companyJobsService = {
       id: app.id,
       status: app.responseStatus,
       text: app.responseText,
+      repoUrl: app.repoUrl ?? null,
       submittedAt: app.responseSubmittedAt?.toISOString() ?? null,
       startedAt: app.responseStartedAt?.toISOString() ?? null,
       files: app.responseFiles.map((f) => ({
@@ -720,7 +766,7 @@ export const companyJobsService = {
   patchJobResponse: async (
     jobId: string,
     candidateUserId: string,
-    body: { text?: string | null; submit?: boolean }
+    body: { text?: string | null; repoUrl?: string | null; submit?: boolean }
   ) => {
     await companyJobsService.refreshJobStatuses();
     const job = await companyJobsRepository.findJobByIdPublic(jobId);
@@ -737,16 +783,35 @@ export const companyJobsService = {
       throw new ApiError('Open the submission panel first', 400, { code: 'NOT_STARTED' });
     }
     const nextText = body.text !== undefined ? body.text : app.responseText;
+    const nextRepoUrl = body.repoUrl !== undefined ? body.repoUrl : undefined;
+
     if (body.submit) {
       const updated = await companyJobsRepository.updateApplicationResponse(app.id, {
         responseText: nextText ?? null,
+        ...(nextRepoUrl !== undefined && { repoUrl: nextRepoUrl }),
         responseStatus: 'SUBMITTED',
         responseSubmittedAt: new Date()
       });
+
+      // Trigger Model B evaluation pipeline if this job has assessment questions
+      const questionCount = await prisma.jobAssessmentQuestion.count({
+        where: { jobPostingId: job.id }
+      });
+      if (questionCount > 0) {
+        // Create evaluation record if it doesn't exist, then enqueue Stage 1
+        await prisma.jobEvaluation.upsert({
+          where: { jobApplicationId: app.id },
+          create: { jobApplicationId: app.id },
+          update: {} // no-op if already exists
+        });
+        await enqueueStage1Evaluation(app.id);
+      }
+
       return { response: companyJobsService.serializeApplicationResponse(updated) };
     }
     const updated = await companyJobsRepository.updateApplicationResponse(app.id, {
-      responseText: nextText ?? null
+      responseText: nextText ?? null,
+      ...(nextRepoUrl !== undefined && { repoUrl: nextRepoUrl })
     });
     return { response: companyJobsService.serializeApplicationResponse(updated) };
   },

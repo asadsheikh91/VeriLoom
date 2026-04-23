@@ -1,3 +1,3 @@
-export * from './tasks/task.schema';
-export * from './tasks/startTask.schema';
-export * from './submissions/createSubmission.schema';
+// THIS FILE IS A STALE COMPILED ARTIFACT — DO NOT EDIT OR IMPORT.
+// Source of truth: src/index.ts
+// This file is listed in .gitignore and will be removed once the repo is re-cloned.

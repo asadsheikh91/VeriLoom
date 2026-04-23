@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { formatDateTime } from '@/lib/format-date';
 import type { JobPerformanceRow } from '@/types/company-dashboard';
 
 const STATUS_OPTIONS = [
@@ -51,7 +52,7 @@ export function JobPerformanceTable({
                 <td className="px-4 py-3 font-medium text-[#1f2937]">{j.title}</td>
                 <td className="px-4 py-3 text-[#6b7280]">{j.track.title}</td>
                 <td className="px-4 py-3 text-[#6b7280]">
-                  {j.dueAt ? new Date(j.dueAt).toLocaleString() : '—'}
+                  {formatDateTime(j.dueAt)}
                 </td>
                 <td className="px-4 py-3 text-[#6b7280]">{j.applicants}</td>
                 <td className="px-4 py-3 text-[#6b7280]">{j.taskAttempts}</td>

@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, Download } from 'lucide-react';
+import { ArrowLeft, Download, Shield } from 'lucide-react';
 import { ApiClientError, apiRequest, downloadViaSignedUrl } from '@/lib/api-client';
+import { formatDateTime } from '@/lib/format-date';
 import { RoleGuard } from '@/components/guards/RoleGuard';
 import { useAuth } from '@/providers/AuthProvider';
 
@@ -71,7 +72,16 @@ export default function JobSubmissionsPage() {
           Dashboard
         </Link>
 
-        <h1 className="text-2xl font-bold text-[#1f2937]">Job submissions</h1>
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="text-2xl font-bold text-[#1f2937]">Job submissions</h1>
+          <Link
+            href={`/dashboard/company/jobs/${id}/evaluations`}
+            className="inline-flex items-center gap-2 rounded-xl border border-[#e5e7eb] bg-white px-4 py-2 text-sm font-semibold text-[#374151] shadow-sm hover:border-[#d9f99d] hover:text-[#365314]"
+          >
+            <Shield className="h-4 w-4 text-[#84cc16]" aria-hidden />
+            Evaluations
+          </Link>
+        </div>
 
         {loading && <p className="text-[#6b7280]">Loading…</p>}
         {error && (
@@ -94,7 +104,7 @@ export default function JobSubmissionsPage() {
                   <p className="text-sm text-[#6b7280]">
                     Response: {a.responseStatus}
                     {a.responseSubmittedAt
-                      ? ` · Submitted ${new Date(a.responseSubmittedAt).toLocaleString()}`
+                      ? ` · Submitted ${formatDateTime(a.responseSubmittedAt)}`
                       : ''}
                   </p>
                 </div>

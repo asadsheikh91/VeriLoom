@@ -98,6 +98,7 @@ export type JobResponseUploadPayload = {
     id: string;
     status: string;
     text: string | null;
+    repoUrl: string | null;
     submittedAt: string | null;
     startedAt: string | null;
     files: JobResponseFileMeta[];

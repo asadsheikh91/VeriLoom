@@ -1,7 +1,3 @@
-import { z } from 'zod';
-export const createSubmissionSchema = z.object({
-    taskId: z.string().uuid(),
-    repositoryUrl: z.string().url().optional(),
-    attachments: z.array(z.string()).default([]),
-    explanation: z.string().min(10)
-});
+// THIS FILE IS A STALE COMPILED ARTIFACT — DO NOT EDIT OR IMPORT.
+// Source of truth: src/submissions/createSubmission.schema.ts
+// This file is listed in .gitignore and will be removed once the repo is re-cloned.

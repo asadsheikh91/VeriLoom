@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { apiRequest, ApiClientError } from '@/lib/api-client';
+import { formatDateTime } from '@/lib/format-date';
 import { RoleGuard } from '@/components/guards/RoleGuard';
 import { useAuth } from '@/providers/AuthProvider';
 
@@ -288,7 +289,7 @@ export default function AdminUsersDashboard() {
                   {detail.user.bannedAt ? (
                     <div className="mt-2 rounded border border-red-500/40 bg-red-500/10 p-2 text-red-200">
                       <span className="font-medium">Suspended</span> since{' '}
-                      {new Date(detail.user.bannedAt).toLocaleString()}
+                      {formatDateTime(detail.user.bannedAt)}
                       {detail.user.banReason ? (
                         <>
                           <br />

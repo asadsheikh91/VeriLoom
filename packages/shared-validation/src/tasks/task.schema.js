@@ -1,8 +1,3 @@
-import { z } from 'zod';
-export const taskSchema = z.object({
-    title: z.string().min(3),
-    description: z.string().min(10),
-    difficulty: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED']),
-    trackId: z.string().uuid().nullable().optional(),
-    estimatedDurationMinutes: z.number().int().positive()
-});
+// THIS FILE IS A STALE COMPILED ARTIFACT — DO NOT EDIT OR IMPORT.
+// Source of truth: src/tasks/task.schema.ts
+// This file is listed in .gitignore and will be removed once the repo is re-cloned.

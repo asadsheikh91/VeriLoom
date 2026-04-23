@@ -14,6 +14,7 @@ import {
 import { ROUTES } from '@veriloom/shared-config';
 import type { UserRole } from '@veriloom/shared-types';
 import { ApiClientError, apiRequest } from '@/lib/api-client';
+import { AuthLoadingScreen } from '@/components/ui/AuthLoadingScreen';
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -102,6 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     let cancelled = false;
 
+    
     (async () => {
       try {
         let jwt = await acquireToken();
@@ -198,7 +200,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user, token, isLoading, logout, refreshMe],
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {isLoading ? <AuthLoadingScreen /> : children}
+    </AuthContext.Provider>
+  );
 }
 
 /* ------------------------------------------------------------------ */

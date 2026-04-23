@@ -10,6 +10,7 @@ import {
   createCompanyJob,
   deleteJobResponseFile,
   ensureJobResponseDraft,
+  extendJobDeadline,
   getCandidateDetail,
   getCompanyDashboard,
   getPublishedJobDetail,
@@ -37,6 +38,7 @@ import {
   compareCandidatesQuerySchema,
   companyJobIdParamsSchema,
   createCompanyJobBodySchema,
+  extendJobDeadlineBodySchema,
   jobApplicationIdParamsSchema,
   jobPostingAttachmentParamsSchema,
   jobResponseFileParamsSchema,
@@ -50,14 +52,16 @@ import {
 } from './company.validation';
 import { z } from 'zod';
 
+const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB — matches MAX_UPLOAD_SIZE_MB in shared-config
+
 const responseUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 50 * 1024 * 1024, files: 25 }
+  limits: { fileSize: MAX_FILE_BYTES, files: 25 }
 });
 
 const jobAttachmentUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024, files: 3 }
+  limits: { fileSize: MAX_FILE_BYTES, files: 3 }
 });
 
 const responseFileIdParamsSchema = z.object({
@@ -198,6 +202,14 @@ export const registerCompanyModuleRoutes = (app: Express) => {
     requireRole('COMPANY'),
     validateRequest({ params: companyJobIdParamsSchema, body: updateCompanyJobBodySchema }),
     asyncHandler(updateCompanyJob)
+  );
+
+  app.post(
+    '/api/company/jobs/:jobId/extend-deadline',
+    requireAuth,
+    requireRole('COMPANY'),
+    validateRequest({ params: companyJobIdParamsSchema, body: extendJobDeadlineBodySchema }),
+    asyncHandler(extendJobDeadline)
   );
 
   app.post(

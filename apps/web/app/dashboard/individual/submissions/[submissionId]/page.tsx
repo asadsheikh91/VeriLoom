@@ -5,6 +5,7 @@ import { apiRequest, ApiClientError } from '@/lib/api-client';
 import { RoleGuard } from '@/components/guards/RoleGuard';
 import { useAuth } from '@/providers/AuthProvider';
 import Link from 'next/link';
+import { formatDateTime } from '@/lib/format-date';
 
 type SubmissionDetail = {
   id: string;
@@ -226,6 +227,11 @@ export default function IndividualSubmissionDetailPage({
                   <div className="text-sm text-fg-muted mt-2">
                     Status: {evaluation.evaluation.status}
                   </div>
+                  {evaluation.evaluation.windowStart && evaluation.evaluation.windowEnd && (
+                    <div className="text-sm text-fg-muted mt-1">
+                      Window: {formatDateTime(evaluation.evaluation.windowStart)} — {formatDateTime(evaluation.evaluation.windowEnd)}
+                    </div>
+                  )}
 
                   {evaluation.evaluation.finalizedAt && (
                     <div className="text-sm text-fg mt-3">

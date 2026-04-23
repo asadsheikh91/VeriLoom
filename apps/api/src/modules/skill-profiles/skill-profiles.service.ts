@@ -36,6 +36,7 @@ const computeMetricsFromEvaluations = (rows: Array<{
 };
 
 type SkillProfileRow = Awaited<ReturnType<typeof skillProfilesRepository.upsertByUserAndTrack>>;
+type SkillProfileReadRow = Awaited<ReturnType<typeof skillProfilesRepository.findByUserAndTrack>>;
 
 const toDto = (row: SkillProfileRow): SkillProfileDto => ({
   id: row.id,
@@ -53,7 +54,27 @@ const toDto = (row: SkillProfileRow): SkillProfileDto => ({
   updatedAt: row.updatedAt.toISOString()
 });
 
+const toDtoFromRead = (row: NonNullable<SkillProfileReadRow>): SkillProfileDto => ({
+  id: row.id,
+  userId: row.userId,
+  track: {
+    id: row.track.id,
+    title: row.track.title,
+    slug: row.track.slug
+  },
+  verifiedLevel: row.verifiedLevel,
+  averageScore: row.averageScore === null || row.averageScore === undefined ? null : Number(row.averageScore),
+  completedTaskCount: row.completedTaskCount,
+  lastEvaluatedAt: row.lastEvaluatedAt ? row.lastEvaluatedAt.toISOString() : null,
+  createdAt: row.createdAt.toISOString(),
+  updatedAt: row.updatedAt.toISOString()
+});
+
 export const skillProfilesService = {
+  /**
+   * Recomputes metrics from completed evaluations and writes the result.
+   * Called explicitly via POST /api/skill-profiles/refresh/:trackId.
+   */
   refreshForUserAndTrack: async (
     userId: string,
     trackId: string
@@ -90,12 +111,18 @@ export const skillProfilesService = {
     return rows.map(toDto);
   },
 
+  /**
+   * Pure read — returns the stored skill profile without touching the DB.
+   * Returns null if the profile has not been computed yet (call POST /refresh to compute).
+   * Called via GET /api/skill-profiles/me/:trackId.
+   */
   getMySkillProfileForTrack: async (
     userId: string,
     trackId: string
-  ): Promise<{ profile: SkillProfileDto; metrics: SkillProfileComputedMetrics }> => {
-    // Keep GET safe: if missing/stale, recompute deterministically from completed evaluations.
-    return skillProfilesService.refreshForUserAndTrack(userId, trackId);
+  ): Promise<SkillProfileDto | null> => {
+    const row = await skillProfilesRepository.findByUserAndTrack(userId, trackId);
+    if (!row) return null;
+    return toDtoFromRead(row);
   },
 
   refreshForAdmin: async (
@@ -107,4 +134,3 @@ export const skillProfilesService = {
     return skillProfilesService.refreshForUserAndTrack(userId, trackId);
   }
 };
-

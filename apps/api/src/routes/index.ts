@@ -9,6 +9,8 @@ import { registerEvaluationsModuleRoutes } from '../modules/evaluations/evaluati
 import { registerSkillProfilesModuleRoutes } from '../modules/skill-profiles/skill-profiles.routes';
 import { registerCompanyModuleRoutes } from '../modules/company/company.routes';
 import { registerAdminModuleRoutes } from '../modules/admin/admin.routes';
+import { registerJobAssessmentsRoutes } from '../modules/job-assessments/job-assessments.routes';
+import { registerJobEvaluationsRoutes } from '../modules/job-evaluations/job-evaluations.routes';
 
 export const registerRoutes = (app: Express) => {
   app.get('/api/health', (_req, res) => {
@@ -29,5 +31,7 @@ export const registerRoutes = (app: Express) => {
   registerSkillProfilesModuleRoutes(app);
   registerCompanyModuleRoutes(app);
   registerAdminModuleRoutes(app);
+  registerJobAssessmentsRoutes(app);
+  registerJobEvaluationsRoutes(app);
 };
 

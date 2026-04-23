@@ -7,6 +7,10 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ─────────────────────────────────────────────
+// Enums — existing
+// ─────────────────────────────────────────────
+
 enum UserRole {
   INDIVIDUAL
   COMPANY
@@ -69,16 +73,63 @@ enum JobResponseStatus {
   SUBMITTED
 }
 
+// ─────────────────────────────────────────────
+// Enums — new for job evaluation system
+// ─────────────────────────────────────────────
+
+enum WorkArrangement {
+  REMOTE
+  ONSITE
+  HYBRID
+}
+
+/// Stage 1: async AI scoring of the candidate's task submission.
+enum JobEvaluationStage1Status {
+  PENDING      // submission received, job not yet enqueued
+  PROCESSING   // AI worker is running
+  COMPLETED    // AI scored all questions successfully
+  FAILED       // all retries exhausted — needs admin attention
+}
+
+/// Stage 2: proctored follow-up Q&A session.
+enum JobEvaluationStage2Status {
+  PENDING          // Stage 1 not yet complete OR admin hasn't approved questions yet
+  AWAITING_ADMIN   // AI generated questions — waiting for admin to approve
+  ACTIVE           // admin approved — candidate can open proctored window
+  IN_PROGRESS      // candidate opened the proctored window (timer running)
+  COMPLETED        // candidate answered / skipped all questions; AI scored them
+  FORFEITED        // candidate opened window then closed it — permanent forfeit
+  INCOMPLETE       // 24-hour window expired without any attempt
+  RESCHEDULED      // admin granted a second window (replaces INCOMPLETE only)
+}
+
+enum RescheduleRequestStatus {
+  PENDING
+  APPROVED
+  DENIED
+}
+
+enum ReEvaluationRequestStatus {
+  PENDING
+  APPROVED
+  DENIED
+  COMPLETED
+}
+
+// ─────────────────────────────────────────────
+// Core user models
+// ─────────────────────────────────────────────
+
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
-  /// External auth subject for the current IdP (today: Clerk `user_...`). Same as a `clerk_id` reference column.
-  clerkUserId  String   @unique
-  /// Primary email stored locally; may be set on first provision from session claims, then maintained by product flows.
-  email        String?  @db.VarChar(320)
-  username     String?
-  role         UserRole @default(INDIVIDUAL)
-  bannedAt     DateTime?
-  banReason    String?
+  id          String    @id @default(uuid()) @db.Uuid
+  /// External auth subject for the current IdP (today: Clerk `user_...`).
+  clerkUserId String    @unique
+  /// Primary email stored locally.
+  email       String?   @db.VarChar(320)
+  username    String?
+  role        UserRole  @default(INDIVIDUAL)
+  bannedAt    DateTime?
+  banReason   String?
 
   individualProfile IndividualProfile?
   companyProfile    CompanyProfile?
@@ -88,6 +139,13 @@ model User {
   skillProfiles     SkillProfile[]
   jobPostings       JobPosting[]       @relation("CompanyJobPostings")
   jobApplications   JobApplication[]   @relation("CandidateJobApplications")
+
+  // Job evaluation admin relations
+  stage2Approvals            JobStage2Question[]  @relation("AdminStage2Approvals")
+  rescheduleRequests         RescheduleRequest[]  @relation("CandidateRescheduleRequests")
+  adminRescheduleApprovals   RescheduleRequest[]  @relation("AdminRescheduleApprovals")
+  reEvaluationRequests       ReEvaluationRequest[] @relation("CandidateReEvaluationRequests")
+  adminReEvaluationApprovals ReEvaluationRequest[] @relation("AdminReEvaluationApprovals")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -129,6 +187,10 @@ model CompanyProfile {
   @@index([userId])
 }
 
+// ─────────────────────────────────────────────
+// Skill track system (unchanged)
+// ─────────────────────────────────────────────
+
 model SkillTrack {
   id          String  @id @default(uuid()) @db.Uuid
   title       String
@@ -145,23 +207,33 @@ model SkillTrack {
   @@index([slug])
 }
 
-model JobPosting {
-  id             String           @id @default(uuid()) @db.Uuid
-  companyUserId  String           @db.Uuid
-  trackId        String           @db.Uuid
-  title          String
-  location       String?
-  employmentType EmploymentType
-  description    String
-  instructions   String           @db.Text
-  dueAt          DateTime
-  status         JobPostingStatus @default(ACTIVE)
-  viewCount      Int              @default(0)
+// ─────────────────────────────────────────────
+// Job posting — extended for Model B
+// ─────────────────────────────────────────────
 
-  companyUser   User                     @relation("CompanyJobPostings", fields: [companyUserId], references: [id], onDelete: Cascade)
-  track         SkillTrack               @relation(fields: [trackId], references: [id], onDelete: Restrict)
-  attachments   JobPostingAttachment[]
-  applications  JobApplication[]
+model JobPosting {
+  id              String           @id @default(uuid()) @db.Uuid
+  companyUserId   String           @db.Uuid
+  /// Optional — companies may tie a posting to a skill track but are not required to.
+  trackId         String?          @db.Uuid
+  title           String
+  location        String?
+  employmentType  EmploymentType
+  /// Free-text niche/field used for job board filtering (e.g. "Python", "Digital Marketing").
+  jobField        String?          @db.VarChar(100)
+  workArrangement WorkArrangement  @default(ONSITE)
+  description     String
+  /// Assessment brief shown to candidates — replaces / supplements any uploaded PDF.
+  instructions    String           @db.Text
+  dueAt           DateTime         @db.Timestamptz(3)
+  status          JobPostingStatus @default(ACTIVE)
+  viewCount       Int              @default(0)
+
+  companyUser         User                   @relation("CompanyJobPostings", fields: [companyUserId], references: [id], onDelete: Cascade)
+  track               SkillTrack?            @relation(fields: [trackId], references: [id], onDelete: Restrict)
+  attachments         JobPostingAttachment[]
+  applications        JobApplication[]
+  assessmentQuestions JobAssessmentQuestion[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -170,6 +242,8 @@ model JobPosting {
   @@index([trackId])
   @@index([status])
   @@index([dueAt])
+  @@index([jobField])
+  @@index([workArrangement])
 }
 
 model JobPostingAttachment {
@@ -187,20 +261,51 @@ model JobPostingAttachment {
   @@index([jobPostingId])
 }
 
-model JobApplication {
-  id              String   @id @default(uuid()) @db.Uuid
-  jobPostingId    String   @db.Uuid
-  candidateUserId String   @db.Uuid
-  shortlisted     Boolean  @default(false)
+/// Company-defined assessment questions for a job posting (Model B).
+/// These are the rubric — AI scores Stage 1 strictly against these.
+model JobAssessmentQuestion {
+  id              String @id @default(uuid()) @db.Uuid
+  jobPostingId    String @db.Uuid
+  order           Int
+  questionText    String @db.Text
+  /// Integer marks for this question. All questions on a posting must sum to 100.
+  maxMarks        Int
+  /// What earns full marks, partial marks, and zero. AI uses this verbatim.
+  scoringCriteria String @db.Text
 
-  responseStatus        JobResponseStatus @default(NOT_STARTED)
-  responseText          String?           @db.Text
-  responseSubmittedAt   DateTime?
-  responseStartedAt     DateTime?
+  jobPosting     JobPosting       @relation(fields: [jobPostingId], references: [id], onDelete: Cascade)
+  questionScores JobQuestionScore[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([jobPostingId, order])
+  @@index([jobPostingId])
+}
+
+// ─────────────────────────────────────────────
+// Job application — extended
+// ─────────────────────────────────────────────
+
+model JobApplication {
+  id              String @id @default(uuid()) @db.Uuid
+  jobPostingId    String @db.Uuid
+  candidateUserId String @db.Uuid
+  shortlisted     Boolean @default(false)
+
+  responseStatus       JobResponseStatus @default(NOT_STARTED)
+  responseText         String?           @db.Text
+  /// GitHub / hosted repo link submitted alongside files.
+  repoUrl              String?
+  responseSubmittedAt  DateTime?
+  responseStartedAt    DateTime?
+  /// Tracks when a candidate un-submitted (due to job edit) so they can resubmit.
+  unsubmittedAt        DateTime?
 
   jobPosting    JobPosting                   @relation(fields: [jobPostingId], references: [id], onDelete: Cascade)
   candidate     User                         @relation("CandidateJobApplications", fields: [candidateUserId], references: [id], onDelete: Cascade)
   responseFiles JobApplicationResponseFile[]
+  jobEvaluation JobEvaluation?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -224,6 +329,164 @@ model JobApplicationResponseFile {
 
   @@index([jobApplicationId])
 }
+
+// ─────────────────────────────────────────────
+// Job evaluation — Stage 1 + Stage 2
+// ─────────────────────────────────────────────
+
+/// Master evaluation record created when a candidate submits Stage 1.
+model JobEvaluation {
+  id               String @id @default(uuid()) @db.Uuid
+  jobApplicationId String @unique @db.Uuid
+
+  // Stage 1 — async AI scoring of task submission
+  stage1Status      JobEvaluationStage1Status @default(PENDING)
+  stage1Score       Decimal?  @db.Decimal(8, 2)  // awarded marks total
+  stage1MaxScore    Int?                          // sum of all question maxMarks
+  stage1ProcessedAt DateTime?
+  stage1RetryCount  Int       @default(0)
+  stage1FailedAt    DateTime?
+
+  // Stage 2 — proctored Q&A
+  stage2Status      JobEvaluationStage2Status @default(PENDING)
+  stage2WindowStart DateTime?  @db.Timestamptz(3) // when 24h window opened
+  stage2WindowEnd   DateTime?  @db.Timestamptz(3) // windowStart + 24h
+  stage2EnteredAt   DateTime?                     // candidate clicked "Start Stage 2"
+  stage2CompletedAt DateTime?
+  stage2Score       Decimal?   @db.Decimal(8, 2)
+  stage2MaxScore    Int?
+  /// JSON array of proctoring violation events: [{type, occurredAt}]
+  proctoringLog     Json       @default("[]")
+
+  // Final weighted score (50% stage1 + 50% stage2)
+  finalScore Decimal? @db.Decimal(8, 2)
+
+  jobApplication       JobApplication        @relation(fields: [jobApplicationId], references: [id], onDelete: Cascade)
+  questionScores       JobQuestionScore[]
+  stage2Questions      JobStage2Question[]
+  rescheduleRequests   RescheduleRequest[]
+  reEvaluationRequests ReEvaluationRequest[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([stage1Status])
+  @@index([stage2Status])
+}
+
+/// Per-question AI scores for Stage 1.
+model JobQuestionScore {
+  id              String  @id @default(uuid()) @db.Uuid
+  jobEvaluationId String  @db.Uuid
+  questionId      String  @db.Uuid
+  awardedMarks    Decimal @db.Decimal(8, 2)
+  maxMarks        Int
+  /// 4-5 line explanation from AI on why these marks were awarded.
+  remark          String  @db.Text
+
+  jobEvaluation JobEvaluation         @relation(fields: [jobEvaluationId], references: [id], onDelete: Cascade)
+  question      JobAssessmentQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([jobEvaluationId, questionId])
+  @@index([jobEvaluationId])
+}
+
+/// AI-generated follow-up questions for Stage 2, pending admin review.
+model JobStage2Question {
+  id              String  @id @default(uuid()) @db.Uuid
+  jobEvaluationId String  @db.Uuid
+  order           Int
+  questionText    String  @db.Text
+  /// Seconds the candidate has to answer (default 300 = 5 min).
+  timeAllottedSecs Int    @default(300)
+  adminApproved    Boolean @default(false)
+  autoApproved     Boolean @default(false)
+  approvedAt       DateTime?
+  approvedByAdminId String? @db.Uuid
+
+  jobEvaluation JobEvaluation  @relation(fields: [jobEvaluationId], references: [id], onDelete: Cascade)
+  approvedBy    User?          @relation("AdminStage2Approvals", fields: [approvedByAdminId], references: [id], onDelete: SetNull)
+  answer        JobStage2Answer?
+
+  createdAt DateTime @default(now())
+
+  @@unique([jobEvaluationId, order])
+  @@index([jobEvaluationId])
+}
+
+/// Candidate's answer to a Stage 2 question (locked on submission or skip).
+model JobStage2Answer {
+  id               String   @id @default(uuid()) @db.Uuid
+  questionId       String   @unique @db.Uuid
+  answerText       String?  @db.Text
+  skipped          Boolean  @default(false)
+  timeSpentSeconds Int      @default(0)
+  /// Set by AI during Stage 2 scoring worker.
+  awardedMarks     Decimal? @db.Decimal(8, 2)
+  maxMarks         Int?
+  remark           String?  @db.Text
+  lockedAt         DateTime?
+
+  question JobStage2Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ─────────────────────────────────────────────
+// Admin request models
+// ─────────────────────────────────────────────
+
+/// Candidate requests a new 24h Stage 2 window (never opened = eligible).
+model RescheduleRequest {
+  id              String                  @id @default(uuid()) @db.Uuid
+  jobEvaluationId String                  @db.Uuid
+  candidateUserId String                  @db.Uuid
+  reason          String                  @db.Text
+  status          RescheduleRequestStatus @default(PENDING)
+  adminId         String?                 @db.Uuid
+  resolvedAt      DateTime?
+  newWindowEnd    DateTime?               @db.Timestamptz(3) // set on approval
+
+  jobEvaluation JobEvaluation @relation(fields: [jobEvaluationId], references: [id], onDelete: Cascade)
+  candidate     User          @relation("CandidateRescheduleRequests", fields: [candidateUserId], references: [id], onDelete: Cascade)
+  admin         User?         @relation("AdminRescheduleApprovals", fields: [adminId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([jobEvaluationId])
+  @@index([candidateUserId])
+  @@index([status])
+}
+
+/// Candidate requests re-evaluation after AI failure.
+model ReEvaluationRequest {
+  id              String                    @id @default(uuid()) @db.Uuid
+  jobEvaluationId String                    @db.Uuid
+  candidateUserId String                    @db.Uuid
+  reason          String                    @db.Text
+  status          ReEvaluationRequestStatus @default(PENDING)
+  adminId         String?                   @db.Uuid
+  resolvedAt      DateTime?
+
+  jobEvaluation JobEvaluation @relation(fields: [jobEvaluationId], references: [id], onDelete: Cascade)
+  candidate     User          @relation("CandidateReEvaluationRequests", fields: [candidateUserId], references: [id], onDelete: Cascade)
+  admin         User?         @relation("AdminReEvaluationApprovals", fields: [adminId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([jobEvaluationId])
+  @@index([candidateUserId])
+  @@index([status])
+}
+
+// ─────────────────────────────────────────────
+// Skill track evaluation system (unchanged)
+// ─────────────────────────────────────────────
 
 model Task {
   id             String         @id @default(uuid()) @db.Uuid
@@ -249,8 +512,8 @@ model Task {
 }
 
 model TaskRubricCriterion {
-  id          String @id @default(uuid()) @db.Uuid
-  taskId      String @db.Uuid
+  id          String  @id @default(uuid()) @db.Uuid
+  taskId      String  @db.Uuid
   order       Int
   title       String
   description String?
@@ -276,8 +539,8 @@ model Submission {
   startedAt     DateTime?
   submittedAt   DateTime?
 
-  task       Task            @relation(fields: [taskId], references: [id], onDelete: Restrict)
-  user       User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  task       Task              @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  user       User              @relation(fields: [userId], references: [id], onDelete: Restrict)
   assets     SubmissionAsset[]
   evaluation Evaluation?
 
@@ -307,23 +570,22 @@ model SubmissionAsset {
 }
 
 model Evaluation {
-  id           String           @id @default(uuid()) @db.Uuid
-  submissionId String           @unique @db.Uuid
-  evaluatorId  String?          @db.Uuid
-  status       EvaluationStatus @default(PENDING)
-  windowStart  DateTime?
-  windowEnd    DateTime?
-  finalizedAt  DateTime?
+  id              String           @id @default(uuid()) @db.Uuid
+  submissionId    String           @unique @db.Uuid
+  evaluatorId     String?          @db.Uuid
+  status          EvaluationStatus @default(PENDING)
+  windowStart     DateTime?
+  windowEnd       DateTime?
+  finalizedAt     DateTime?
   submissionScore Int?
   answersScore    Int?
   finalScore      Int?
   feedbackSummary String?
-  /// Rubric-based integer points; TaskRubricCriterion.maxScore is Int. Keep Int unless product requires fractional scores.
-  score        Int?
-  feedback     String?
+  score           Int?
+  feedback        String?
 
-  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
-  evaluator  User?      @relation("EvaluationEvaluator", fields: [evaluatorId], references: [id], onDelete: SetNull)
+  submission Submission         @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  evaluator  User?              @relation("EvaluationEvaluator", fields: [evaluatorId], references: [id], onDelete: SetNull)
   questions  EvaluationQuestion[]
 
   createdAt DateTime @default(now())
@@ -339,7 +601,7 @@ model EvaluationQuestion {
   order        Int
   prompt       String
 
-  evaluation Evaluation @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+  evaluation Evaluation       @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
   answers    EvaluationAnswer[]
 
   createdAt DateTime @default(now())
@@ -350,9 +612,9 @@ model EvaluationQuestion {
 }
 
 model EvaluationAnswer {
-  id         String   @id @default(uuid()) @db.Uuid
-  questionId String   @db.Uuid
-  userId     String   @db.Uuid
+  id         String  @id @default(uuid()) @db.Uuid
+  questionId String  @db.Uuid
+  userId     String  @db.Uuid
   answer     String
   score      Int?
   feedback   String?
@@ -369,13 +631,13 @@ model EvaluationAnswer {
 }
 
 model SkillProfile {
-  id                  String                 @id @default(uuid()) @db.Uuid
-  userId              String                 @db.Uuid
-  trackId             String                 @db.Uuid
-  verifiedLevel       SkillVerificationLevel @default(UNVERIFIED)
-  averageScore        Decimal?               @db.Decimal(5, 2)
-  completedTaskCount  Int                    @default(0)
-  lastEvaluatedAt     DateTime?
+  id                 String                 @id @default(uuid()) @db.Uuid
+  userId             String                 @db.Uuid
+  trackId            String                 @db.Uuid
+  verifiedLevel      SkillVerificationLevel @default(UNVERIFIED)
+  averageScore       Decimal?               @db.Decimal(5, 2)
+  completedTaskCount Int                    @default(0)
+  lastEvaluatedAt    DateTime?
 
   user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   track SkillTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
@@ -387,4 +649,3 @@ model SkillProfile {
   @@index([trackId])
   @@index([userId])
 }
-

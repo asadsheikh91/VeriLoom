@@ -106,8 +106,8 @@ export const profilesService = {
     if (!existing) {
       throw new ApiError('Individual profile not found', 404, { code: 'PROFILE_NOT_FOUND' });
     }
+    // fullName is excluded from updates — locked after onboarding.
     const profile = await profilesRepository.updateIndividualProfile(userId, {
-      fullName: input.fullName,
       headline: input.headline === '' ? null : input.headline,
       bio: input.bio === '' ? null : input.bio,
       githubUrl: input.githubUrl === '' ? null : input.githubUrl,
@@ -162,8 +162,8 @@ export const profilesService = {
     if (!existing) {
       throw new ApiError('Company profile not found', 404, { code: 'PROFILE_NOT_FOUND' });
     }
+    // companyName is excluded from updates — locked after onboarding.
     const profile = await profilesRepository.updateCompanyProfile(userId, {
-      companyName: input.companyName,
       website: input.website === '' ? null : input.website,
       industry: input.industry === '' ? null : input.industry,
       description: input.description === '' ? null : input.description

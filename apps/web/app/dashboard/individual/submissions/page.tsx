@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { RoleGuard } from '@/components/guards/RoleGuard';
 import { apiRequest } from '@/lib/api-client';
 import { useAuth } from '@/providers/AuthProvider';
+import { formatDateTime } from '@/lib/format-date';
 
 type SubmissionListItem = {
   id: string;
@@ -68,6 +69,13 @@ export default function IndividualSubmissionsDashboard() {
                     </span>
                   </div>
                   <div className="text-sm text-fg-muted mt-1">{s.repoUrl ?? 'No repo URL'}</div>
+                  <div className="text-xs text-fg-muted mt-1">
+                    {s.submittedAt
+                      ? `Submitted ${formatDateTime(s.submittedAt)}`
+                      : s.startedAt
+                      ? `Started ${formatDateTime(s.startedAt)}`
+                      : `Created ${formatDateTime(s.createdAt)}`}
+                  </div>
                 </div>
                 <div>
                   <Link

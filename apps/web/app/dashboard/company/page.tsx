@@ -20,6 +20,7 @@ import { EngagementChart } from '@/components/company-dashboard/EngagementChart'
 import { JobPerformanceTable } from '@/components/company-dashboard/JobPerformanceTable';
 import { TopCandidatesPanel } from '@/components/company-dashboard/TopCandidatesPanel';
 import { RecentActivity } from '@/components/company-dashboard/RecentActivity';
+import { CompanyDashboardSkeleton } from '@/components/company-dashboard/DashboardSkeleton';
 import type { CompanyDashboardData } from '@/types/company-dashboard';
 
 type CompanyProfile = { companyName: string };
@@ -78,11 +79,7 @@ export default function CompanyDashboardHome() {
   return (
     <RoleGuard allowedRoles={['COMPANY']}>
       <div className="mx-auto w-full max-w-[1440px] space-y-6">
-        {loading && (
-          <p className="rounded-2xl border border-[#e5e7eb] bg-white/90 px-6 py-10 text-center text-[#6b7280]">
-            Loading hiring analytics…
-          </p>
-        )}
+        {loading && <CompanyDashboardSkeleton />}
 
         {error && (
           <p className="rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700" role="alert">

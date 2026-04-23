@@ -31,7 +31,10 @@ export async function resolveRequestAccess(req: Request): Promise<ResolvedReques
     where: { clerkUserId }
   });
 
-  const provisionedUser = existingUser
+  // Create new user row, or patch email on existing rows that are missing it.
+  // Email is sourced from the JWT claim added in step 1 of the Clerk migration.
+  // We never overwrite a non-null email — the claim is only used to fill gaps.
+  let provisionedUser = existingUser
     ? existingUser
     : await prisma.user.create({
         data: {
@@ -40,6 +43,13 @@ export async function resolveRequestAccess(req: Request): Promise<ResolvedReques
           username: provisioningDisplayName
         }
       });
+
+  if (existingUser && !existingUser.email && provisioningEmail) {
+    provisionedUser = await prisma.user.update({
+      where: { id: existingUser.id },
+      data: { email: provisioningEmail }
+    });
+  }
 
   if (provisionedUser.bannedAt) {
     throw new ApiError(

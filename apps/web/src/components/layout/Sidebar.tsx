@@ -15,6 +15,7 @@ import {
   MessageCircle,
   PlusCircle,
   Settings,
+  Shield,
   ShieldCheck,
   Users,
 } from 'lucide-react';
@@ -52,7 +53,8 @@ const ADMIN_LINKS = [
   { href: '/dashboard/admin/tracks', label: 'Tracks' },
   { href: '/dashboard/admin/tasks', label: 'Tasks' },
   { href: '/dashboard/admin/job-postings', label: 'Job postings' },
-  { href: '/dashboard/admin/evaluations', label: 'Evaluations' },
+  { href: '/dashboard/admin/job-evaluations', label: 'Stage 2 reviews' },
+  { href: '/dashboard/admin/job-evaluations/requests', label: 'Eval requests' },
 ];
 
 function LimeSidebarShell({
