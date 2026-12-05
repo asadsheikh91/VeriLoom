@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { ApiClientError, apiRequest, downloadViaSignedUrl } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/format-date';
+import { Markdown } from '@/components/ui/Markdown';
 import { uploadJobResponseFilesFlow } from '@/lib/job-file-upload';
 import { RoleGuard } from '@/components/guards/RoleGuard';
 import { useAuth } from '@/providers/AuthProvider';
@@ -365,14 +366,14 @@ export default function IndividualJobDetailPage() {
       <div className="mx-auto w-full max-w-5xl space-y-6">
         <Link
           href="/dashboard/individual/jobs"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-[#6b7280] hover:text-[#84cc16]"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-ink-3 hover:text-moss-2"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden />
           Job board
         </Link>
 
         {loading && (
-          <p className="flex items-center gap-2 text-[#6b7280]">
+          <p className="flex items-center gap-2 text-ink-3">
             <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
             Loading…
           </p>
@@ -387,12 +388,12 @@ export default function IndividualJobDetailPage() {
           <div className="grid gap-6 lg:grid-cols-5">
             {/* ── Left: job info ─────────────────────────────── */}
             <div className="space-y-6 lg:col-span-3">
-              <div className="rounded-2xl border border-[#e5e7eb] bg-white p-6 shadow-sm">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#65a30d]">
-                  {job.organizationName}
-                </p>
-                <h1 className="mt-2 text-2xl font-bold text-[#1f2937]">{job.title}</h1>
-                <dl className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[#6b7280]">
+              <div className="border-t border-line pt-6">
+                <p className="eyebrow">{job.organizationName}</p>
+                <h1 className="mt-3 font-display text-[clamp(2.2rem,4vw,3.4rem)] leading-[0.98] tracking-tightest text-ink">
+                  {job.title}
+                </h1>
+                <dl className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] font-medium text-ink-3">
                   {job.track && (
                     <>
                       <dd>{job.track.title}</dd>
@@ -406,46 +407,44 @@ export default function IndividualJobDetailPage() {
                       <dd>{job.location}</dd>
                     </>
                   )}
-                  {job.jobField && (
+                  {job.jobField && job.jobField !== job.track?.title && (
                     <>
-                      <span aria-hidden className="text-[#d1d5db]">·</span>
+                      <span aria-hidden className="text-ink-4">·</span>
                       <dd>{job.jobField}</dd>
                     </>
                   )}
                 </dl>
 
                 {job.hasAssessment && (
-                  <div className="mt-4 flex items-center gap-2 rounded-xl border border-[#d9f99d] bg-[#f7fee7] px-3 py-2 text-xs font-medium text-[#365314]">
-                    <Shield className="h-4 w-4 shrink-0" aria-hidden />
-                    This role uses a two-stage AI evaluation. After you submit, your work is scored
-                    automatically, then you may be invited for a live verification round.
-                  </div>
+                  <p className="mt-6 flex items-start gap-3 border-l-2 border-line pl-4 text-[13.5px] leading-relaxed text-ink-2">
+                    <Shield className="mt-0.5 h-4 w-4 shrink-0 text-ink" aria-hidden />
+                    <span>
+                      <strong className="font-semibold text-ink">Two-stage evaluation.</strong> Your work is scored
+                      against the rubric, then you&apos;re invited to a short proctored interview about it.
+                    </span>
+                  </p>
                 )}
 
-                <div className="mt-6">
-                  <h2 className="text-sm font-semibold text-[#1f2937]">Role description</h2>
-                  <p className="mt-2 whitespace-pre-wrap text-[15px] leading-relaxed text-[#374151]">
-                    {job.description}
-                  </p>
+                <div className="mt-8">
+                  <h2 className="eyebrow">The brief</h2>
+                  <Markdown source={job.description} className="mt-3" />
                 </div>
-                <div className="mt-6">
-                  <h2 className="text-sm font-semibold text-[#1f2937]">Instructions</h2>
-                  <p className="mt-2 whitespace-pre-wrap text-[15px] leading-relaxed text-[#374151]">
-                    {job.instructions}
-                  </p>
+                <div className="mt-10 border-t border-line pt-8">
+                  <h2 className="eyebrow">Instructions</h2>
+                  <Markdown source={job.instructions} className="mt-3" />
                 </div>
                 {job.attachments.length > 0 && (
                   <div className="mt-6">
-                    <h2 className="text-sm font-semibold text-[#1f2937]">Materials</h2>
+                    <h2 className="text-sm font-semibold text-ink">Materials</h2>
                     <ul className="mt-2 space-y-2">
                       {job.attachments.map((a) => (
                         <li key={a.id} className="flex items-center justify-between gap-2 text-sm">
-                          <span className="text-[#374151]">{a.fileName}</span>
+                          <span className="text-ink-2">{a.fileName}</span>
                           <button
                             type="button"
                             disabled={busy === `mat-${a.id}`}
                             onClick={() => void dlMaterial(a.id, a.fileName)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#e5e7eb] px-3 py-1.5 text-xs font-semibold text-[#65a30d] hover:bg-[#f7fee7] disabled:opacity-50"
+                            className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-moss hover:bg-signal-wash disabled:opacity-50"
                           >
                             <Download className="h-3.5 w-3.5" aria-hidden />
                             Download
@@ -462,32 +461,32 @@ export default function IndividualJobDetailPage() {
             <div className="space-y-4 lg:col-span-2">
               {/* Deadline card */}
               <div
-                className={`rounded-2xl border p-5 ${
-                  pastDeadline ? 'border-amber-200 bg-amber-50/80' : 'border-[#d9f99d] bg-[#f7fee7]/70'
+                className={`rounded-xl border p-5 ${
+                  pastDeadline ? 'border-[#9a6700] bg-paper-2' : 'border-line bg-signal'
                 }`}
               >
-                <p className="text-xs font-semibold uppercase text-[#6b7280]">Due</p>
-                <p className="mt-1 text-lg font-bold text-[#1f2937]">{formatDateTime(job.dueAt)}</p>
+                <p className="eyebrow !text-ink">Due</p>
+                <p className="mt-1 font-display text-[30px] leading-tight tracking-tight text-ink">{formatDateTime(job.dueAt)}</p>
                 {pastDeadline ? (
                   <p className="mt-2 text-sm text-amber-900">
                     Deadline passed. Submissions are closed.
                   </p>
                 ) : (
-                  <p className="mt-2 text-sm text-[#365314]">
-                    Submit your response before this time. Late uploads are blocked automatically.
+                  <p className="mt-2 text-[13px] text-ink/75">
+                    Submit before this time. Late uploads are blocked automatically.
                   </p>
                 )}
               </div>
 
               {/* Submission card */}
-              <div className="rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm">
-                <h2 className="text-sm font-semibold text-[#1f2937]">Your submission</h2>
+              <div className="rounded-2xl border border-line bg-white p-5 shadow-sm">
+                <h2 className="text-sm font-semibold text-ink">Your submission</h2>
 
                 {msg && (
                   <p
                     role="status"
                     className={`mt-3 rounded-xl px-3 py-2 text-sm ${
-                      msg.type === 'ok' ? 'bg-[#f7fee7] text-[#365314]' : 'bg-red-50 text-red-700'
+                      msg.type === 'ok' ? 'bg-signal-wash text-moss' : 'bg-red-50 text-red-700'
                     }`}
                   >
                     {msg.text}
@@ -501,18 +500,18 @@ export default function IndividualJobDetailPage() {
                       Submitted {formatDateTime(myResponse.submittedAt)}
                     </p>
                     {myResponse.text && (
-                      <div className="rounded-xl bg-[#f9fafb] p-3 whitespace-pre-wrap text-[#374151]">
+                      <div className="rounded-xl bg-paper-2 p-3 whitespace-pre-wrap text-ink-2">
                         {myResponse.text}
                       </div>
                     )}
                     {myResponse.repoUrl && (
-                      <p className="text-xs text-[#6b7280]">
+                      <p className="text-xs text-ink-3">
                         Repo:{' '}
                         <a
                           href={myResponse.repoUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="font-medium text-[#65a30d] hover:underline"
+                          className="font-medium text-moss hover:underline"
                         >
                           {myResponse.repoUrl}
                         </a>
@@ -522,12 +521,12 @@ export default function IndividualJobDetailPage() {
                       <ul className="space-y-2">
                         {myResponse.files.map((f) => (
                           <li key={f.id} className="flex items-center justify-between gap-2">
-                            <span className="truncate text-[#374151]">{f.fileName}</span>
+                            <span className="truncate text-ink-2">{f.fileName}</span>
                             <button
                               type="button"
                               disabled={busy === `own-${f.id}`}
                               onClick={() => void dlOwn(f.id, f.fileName)}
-                              className="shrink-0 text-xs font-semibold text-[#65a30d] hover:underline disabled:opacity-50"
+                              className="shrink-0 text-xs font-semibold text-moss hover:underline disabled:opacity-50"
                             >
                               Download
                             </button>
@@ -546,7 +545,7 @@ export default function IndividualJobDetailPage() {
                         type="button"
                         disabled={Boolean(busy)}
                         onClick={() => void startDraft()}
-                        className="w-full rounded-xl bg-[#84cc16] py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#65a30d] disabled:opacity-50"
+                        className="w-full rounded-xl bg-signal py-3 text-sm font-semibold text-ink shadow-sm hover:bg-signal-hover disabled:opacity-50"
                       >
                         {busy === 'start' ? 'Opening…' : 'Prepare submission'}
                       </button>
@@ -555,7 +554,7 @@ export default function IndividualJobDetailPage() {
                     {canEdit && (
                       <>
                         <div>
-                          <label htmlFor="resp" className="mb-1 block text-xs font-medium text-[#6b7280]">
+                          <label htmlFor="resp" className="mb-1 block text-xs font-medium text-ink-3">
                             Written response (optional)
                           </label>
                           <textarea
@@ -563,13 +562,13 @@ export default function IndividualJobDetailPage() {
                             rows={5}
                             value={draftText}
                             onChange={(e) => setDraftText(e.target.value)}
-                            className="w-full resize-y rounded-xl border border-[#e5e7eb] bg-[#f8fafc] px-3 py-2 text-sm outline-none focus:border-[#84cc16]"
+                            className="w-full resize-y rounded-xl border border-line bg-paper-2 px-3 py-2 text-sm outline-none focus:border-line"
                             placeholder="Notes, explanation, context…"
                           />
                         </div>
 
                         <div>
-                          <label htmlFor="repoUrl" className="mb-1 block text-xs font-medium text-[#6b7280]">
+                          <label htmlFor="repoUrl" className="mb-1 block text-xs font-medium text-ink-3">
                             Repository / hosted link (optional)
                           </label>
                           <input
@@ -578,7 +577,7 @@ export default function IndividualJobDetailPage() {
                             value={draftRepoUrl}
                             onChange={(e) => setDraftRepoUrl(e.target.value)}
                             placeholder="https://github.com/you/project"
-                            className="w-full rounded-xl border border-[#e5e7eb] bg-[#f8fafc] px-3 py-2 text-sm outline-none focus:border-[#84cc16]"
+                            className="w-full rounded-xl border border-line bg-paper-2 px-3 py-2 text-sm outline-none focus:border-line"
                           />
                         </div>
 
@@ -587,7 +586,7 @@ export default function IndividualJobDetailPage() {
                             type="button"
                             disabled={Boolean(busy)}
                             onClick={() => void saveDraft()}
-                            className="rounded-xl border border-[#e5e7eb] px-4 py-2 text-sm font-semibold text-[#374151] hover:bg-[#f9fafb] disabled:opacity-50"
+                            className="rounded-xl border border-line px-4 py-2 text-sm font-semibold text-ink-2 hover:bg-paper-2 disabled:opacity-50"
                           >
                             {busy === 'save' ? 'Saving…' : 'Save draft'}
                           </button>
@@ -595,18 +594,18 @@ export default function IndividualJobDetailPage() {
                             type="button"
                             disabled={Boolean(busy)}
                             onClick={() => void submitFinal()}
-                            className="rounded-xl bg-[#1f2937] px-4 py-2 text-sm font-semibold text-white hover:bg-black disabled:opacity-50"
+                            className="rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-black disabled:opacity-50"
                           >
                             {busy === 'submit' ? 'Submitting…' : 'Submit'}
                           </button>
                         </div>
 
                         <div>
-                          <label className="mb-1 flex items-center gap-2 text-xs font-medium text-[#6b7280]">
+                          <label htmlFor="submission-files" className="mb-1 flex items-center gap-2 text-xs font-medium text-ink-3">
                             <Upload className="h-4 w-4" aria-hidden />
                             Upload files
                           </label>
-                          <input
+                          <input id="submission-files"
                             type="file"
                             multiple
                             disabled={Boolean(busy)}
@@ -614,9 +613,9 @@ export default function IndividualJobDetailPage() {
                               void onUploadFiles(e.target.files);
                               e.target.value = '';
                             }}
-                            className="block w-full text-sm text-[#6b7280] file:mr-3 file:rounded-lg file:border-0 file:bg-[#ecfccb] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#365314]"
+                            className="block w-full text-sm text-ink-3 file:mr-3 file:rounded-lg file:border-0 file:bg-signal-wash file:px-3 file:py-2 file:text-xs file:font-semibold file:text-moss"
                           />
-                          <p className="mt-1 text-xs text-[#9ca3af]">PDF, DOCX, images, ZIP — up to 10 MB each</p>
+                          <p className="mt-1 text-xs text-ink-4">PDF, DOCX, images, ZIP — up to 10 MB each</p>
                         </div>
 
                         {myResponse?.files.length ? (
@@ -626,7 +625,7 @@ export default function IndividualJobDetailPage() {
                                 key={f.id}
                                 className="flex items-center justify-between gap-2 rounded-lg border border-[#f3f4f6] px-3 py-2"
                               >
-                                <span className="truncate text-[#374151]">{f.fileName}</span>
+                                <span className="truncate text-ink-2">{f.fileName}</span>
                                 <div className="flex shrink-0 gap-2">
                                   <button
                                     type="button"
@@ -640,7 +639,7 @@ export default function IndividualJobDetailPage() {
                                     type="button"
                                     disabled={busy === `own-${f.id}`}
                                     onClick={() => void dlOwn(f.id, f.fileName)}
-                                    className="text-xs font-semibold text-[#65a30d] hover:underline disabled:opacity-50"
+                                    className="text-xs font-semibold text-moss hover:underline disabled:opacity-50"
                                   >
                                     Download
                                   </button>
@@ -741,14 +740,14 @@ function EvaluationPanel({
   onSubmitReEval
 }: EvalPanelProps) {
   return (
-    <div className="rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm">
+    <div className="rounded-2xl border border-line bg-white p-5 shadow-sm">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-[#1f2937]">Evaluation status</h2>
+        <h2 className="text-sm font-semibold text-ink">Evaluation status</h2>
         <button
           type="button"
           onClick={onRefresh}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6b7280] hover:text-[#84cc16] disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-3 hover:text-moss-2 disabled:opacity-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden />
           Refresh
@@ -756,14 +755,14 @@ function EvaluationPanel({
       </div>
 
       {loading && !evaluation && (
-        <p className="mt-3 flex items-center gap-2 text-sm text-[#9ca3af]">
+        <p className="mt-3 flex items-center gap-2 text-sm text-ink-4">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
           Checking evaluation…
         </p>
       )}
 
       {!loading && !evaluation && (
-        <p className="mt-3 text-sm text-[#6b7280]">
+        <p className="mt-3 text-sm text-ink-3">
           Your submission is being queued for evaluation. Check back in a moment.
         </p>
       )}
@@ -796,11 +795,11 @@ function EvaluationPanel({
 
           {/* Final score */}
           {evaluation.finalScore !== null && (
-            <div className="rounded-xl border border-[#d9f99d] bg-[#f7fee7] px-4 py-3">
-              <p className="text-xs font-semibold uppercase text-[#6b7280]">Final score</p>
-              <p className="mt-0.5 text-2xl font-bold text-[#1f2937]">
+            <div className="rounded-xl border border-line bg-signal-wash px-4 py-3">
+              <p className="text-xs font-semibold uppercase text-ink-3">Final score</p>
+              <p className="mt-0.5 text-2xl font-bold text-ink">
                 {evaluation.finalScore.toFixed(1)}
-                <span className="ml-1 text-sm font-normal text-[#6b7280]">/ 100</span>
+                <span className="ml-1 text-sm font-normal text-ink-3">/ 100</span>
               </p>
             </div>
           )}
@@ -808,7 +807,7 @@ function EvaluationPanel({
           {/* Stage 2 window */}
           {evaluation.stage2WindowEnd &&
             (evaluation.stage2Status === 'ACTIVE' || evaluation.stage2Status === 'RESCHEDULED') && (
-              <p className="flex items-center gap-1.5 text-xs text-[#6b7280]">
+              <p className="flex items-center gap-1.5 text-xs text-ink-3">
                 <Clock className="h-3.5 w-3.5" aria-hidden />
                 Window closes {formatDateTime(evaluation.stage2WindowEnd)}
               </p>
@@ -819,7 +818,7 @@ function EvaluationPanel({
             <button
               type="button"
               onClick={onAttemptStage2}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1f2937] py-3 text-sm font-semibold text-white shadow-sm hover:bg-black"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-ink py-3 text-sm font-semibold text-white shadow-sm hover:bg-black"
             >
               <Shield className="h-4 w-4" aria-hidden />
               Attempt Stage 2 — Verification Round
@@ -838,7 +837,7 @@ function EvaluationPanel({
           {/* Awaiting admin */}
           {evaluation.stage2Status === 'AWAITING_ADMIN' && (
             <p className="rounded-xl border border-blue-100 bg-blue-50 px-3 py-2 text-sm text-blue-800">
-              Your Stage 2 questions are being reviewed by the platform admin. You'll be notified
+              Your Stage 2 questions are being reviewed by the platform admin. You&apos;ll be notified
               when your verification window opens.
             </p>
           )}
@@ -846,14 +845,14 @@ function EvaluationPanel({
           {/* Stage 2 INCOMPLETE — reschedule */}
           {evaluation.stage2Status === 'INCOMPLETE' && !evaluation.rescheduleRequest && (
             <div>
-              <p className="text-sm text-[#6b7280]">
+              <p className="text-sm text-ink-3">
                 Your verification window expired before completion.
               </p>
               {!showReschedule ? (
                 <button
                   type="button"
                   onClick={onOpenReschedule}
-                  className="mt-2 text-sm font-semibold text-[#65a30d] hover:underline"
+                  className="mt-2 text-sm font-semibold text-moss hover:underline"
                 >
                   Request a reschedule →
                 </button>
@@ -889,7 +888,7 @@ function EvaluationPanel({
                 <button
                   type="button"
                   onClick={onOpenReEval}
-                  className="mt-2 text-sm font-semibold text-[#65a30d] hover:underline"
+                  className="mt-2 text-sm font-semibold text-moss hover:underline"
                 >
                   Request re-evaluation →
                 </button>
@@ -938,11 +937,11 @@ function StageRow({ label, status, score }: StageRowProps) {
     <div className="flex items-center justify-between gap-3">
       <div className="flex items-center gap-2">
         <span className={color}>{icon}</span>
-        <span className="text-sm text-[#374151]">{label}</span>
+        <span className="text-sm text-ink-2">{label}</span>
       </div>
       <div className="text-right">
         <span className={`text-xs font-semibold ${color}`}>{text}</span>
-        {score && <p className="text-xs text-[#9ca3af]">{score} pts</p>}
+        {score && <p className="text-xs text-ink-4">{score} pts</p>}
       </div>
     </div>
   );
@@ -959,7 +958,7 @@ function stageStatusMeta(status: string): { icon: React.ReactNode; color: string
     case 'PROCESSING':
       return {
         icon: <Loader2 className="h-4 w-4 animate-spin" aria-hidden />,
-        color: 'text-[#6b7280]',
+        color: 'text-ink-3',
         text: 'Processing'
       };
     case 'FAILED':
@@ -972,7 +971,7 @@ function stageStatusMeta(status: string): { icon: React.ReactNode; color: string
     case 'RESCHEDULED':
       return {
         icon: <Shield className="h-4 w-4" aria-hidden />,
-        color: 'text-[#65a30d]',
+        color: 'text-moss',
         text: status === 'RESCHEDULED' ? 'Rescheduled — ready' : 'Ready to attempt'
       };
     case 'IN_PROGRESS':
@@ -996,7 +995,7 @@ function stageStatusMeta(status: string): { icon: React.ReactNode; color: string
     default:
       return {
         icon: <Clock className="h-4 w-4" aria-hidden />,
-        color: 'text-[#9ca3af]',
+        color: 'text-ink-4',
         text: 'Pending'
       };
   }
@@ -1029,23 +1028,23 @@ function RequestForm({
   submitLabel
 }: RequestFormProps) {
   return (
-    <div className="mt-3 space-y-3 rounded-xl border border-[#e5e7eb] p-4">
+    <div className="mt-3 space-y-3 rounded-xl border border-line p-4">
       {msg && (
         <p
           className={`rounded-lg px-3 py-2 text-xs ${
-            msg.type === 'ok' ? 'bg-[#f7fee7] text-[#365314]' : 'bg-red-50 text-red-700'
+            msg.type === 'ok' ? 'bg-signal-wash text-moss' : 'bg-red-50 text-red-700'
           }`}
         >
           {msg.text}
         </p>
       )}
       <div>
-        <label className="mb-1 block text-xs font-medium text-[#6b7280]">{label}</label>
+        <label className="mb-1 block text-xs font-medium text-ink-3">{label}</label>
         <textarea
           rows={3}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-full resize-none rounded-xl border border-[#e5e7eb] bg-[#f8fafc] px-3 py-2 text-sm outline-none focus:border-[#84cc16]"
+          className="w-full resize-none rounded-xl border border-line bg-paper-2 px-3 py-2 text-sm outline-none focus:border-line"
           placeholder="Explain why you need this…"
         />
       </div>
@@ -1054,14 +1053,14 @@ function RequestForm({
           type="button"
           disabled={busy || !value.trim()}
           onClick={onSubmit}
-          className="rounded-xl bg-[#84cc16] px-4 py-2 text-xs font-semibold text-white hover:bg-[#65a30d] disabled:opacity-50"
+          className="rounded-xl bg-signal px-4 py-2 text-xs font-semibold text-ink hover:bg-signal-hover disabled:opacity-50"
         >
           {busy ? 'Submitting…' : submitLabel}
         </button>
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-xl border border-[#e5e7eb] px-4 py-2 text-xs font-semibold text-[#374151] hover:bg-[#f9fafb]"
+          className="rounded-xl border border-line px-4 py-2 text-xs font-semibold text-ink-2 hover:bg-paper-2"
         >
           Cancel
         </button>
@@ -1085,7 +1084,7 @@ function RequestStatusBadge({ label, status, reason }: RequestStatusBadgeProps) 
         isPending
           ? 'border-amber-200 bg-amber-50 text-amber-800'
           : isApproved
-            ? 'border-[#d9f99d] bg-[#f7fee7] text-[#365314]'
+            ? 'border-line bg-signal-wash text-moss'
             : 'border-red-200 bg-red-50 text-red-700'
       }`}
     >

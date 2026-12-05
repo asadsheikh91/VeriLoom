@@ -4,14 +4,16 @@ import { jobEvaluationsRepository } from '../../modules/job-evaluations/job-eval
 import { logger } from '../../utils/logger';
 import {
   JOB_NAMES,
+  deadLetterQueue,
   type Stage2ScorePayload
 } from '../queue';
 
 export const registerStage2ScoreWorker = (boss: PgBoss): void => {
   void boss.work<Stage2ScorePayload>(
     JOB_NAMES.STAGE2_SCORE,
-    { teamSize: 5, teamConcurrency: 5 },
-    async (job) => {
+    { pollingIntervalSeconds: 2 },
+    async ([job]) => {
+      if (!job) return;
       const { jobEvaluationId } = job.data;
       const log = logger.child({ jobEvaluationId, pgBossJobId: job.id });
 
@@ -114,16 +116,16 @@ export const registerStage2ScoreWorker = (boss: PgBoss): void => {
     }
   );
 
-  // Handle exhausted jobs (all retries failed)
-  void boss.onComplete(JOB_NAMES.STAGE2_SCORE, async (job) => {
-    if (job.data.state === 'failed') {
-      const payload = job.data.request?.data as Stage2ScorePayload | undefined;
-      if (!payload?.jobEvaluationId) return;
-
+  // Jobs that exhausted every retry arrive on the dead-letter queue.
+  void boss.work<Stage2ScorePayload>(
+    deadLetterQueue(JOB_NAMES.STAGE2_SCORE),
+    { pollingIntervalSeconds: 5 },
+    async ([job]) => {
+      if (!job?.data.jobEvaluationId) return;
       logger.warn(
-        { jobEvaluationId: payload.jobEvaluationId },
+        { jobEvaluationId: job.data.jobEvaluationId },
         'Stage 2 scoring failed after all retries — admin action required'
       );
     }
-  });
+  );
 };

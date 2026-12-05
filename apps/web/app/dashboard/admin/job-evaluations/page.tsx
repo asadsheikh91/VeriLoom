@@ -115,17 +115,17 @@ export default function AdminStage2ReviewsPage() {
       <div className="mx-auto w-full max-w-4xl space-y-6">
         <header className="flex items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-[#1f2937]">Stage 2 question reviews</h1>
-            <p className="mt-1 text-sm text-[#6b7280]">
-              Review AI-generated Stage 2 question sets before they're sent to candidates. Approve to
-              open the candidate's window, or deny to regenerate.
+            <h1 className="text-2xl font-bold text-ink">Stage 2 question reviews</h1>
+            <p className="mt-1 text-sm text-ink-3">
+              Review AI-generated Stage 2 question sets before they&apos;re sent to candidates. Approve to
+              open the candidate&apos;s window, or deny to regenerate.
             </p>
           </div>
           <button
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#e5e7eb] bg-white px-4 py-2 text-sm font-semibold text-[#374151] shadow-sm hover:bg-[#f9fafb] disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2 text-sm font-semibold text-ink-2 shadow-sm hover:bg-paper-2 disabled:opacity-50"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden />
             Refresh
@@ -133,7 +133,7 @@ export default function AdminStage2ReviewsPage() {
         </header>
 
         {loading && (
-          <p className="flex items-center gap-2 text-[#6b7280]">
+          <p className="flex items-center gap-2 text-ink-3">
             <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
             Loading…
           </p>
@@ -145,25 +145,25 @@ export default function AdminStage2ReviewsPage() {
         )}
 
         {!loading && reviews.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-[#e5e7eb] bg-white p-10 text-center">
-            <Shield className="mx-auto h-10 w-10 text-[#9ca3af]" aria-hidden />
-            <p className="mt-3 text-sm text-[#6b7280]">No question sets awaiting review.</p>
+          <div className="rounded-2xl border border-dashed border-line bg-white p-10 text-center">
+            <Shield className="mx-auto h-10 w-10 text-ink-4" aria-hidden />
+            <p className="mt-3 text-sm text-ink-3">No question sets awaiting review.</p>
           </div>
         )}
 
         <ul className="space-y-4">
           {reviews.map((review) => (
             <li key={review.evaluationId}>
-              <div className="rounded-2xl border border-[#e5e7eb] bg-white p-6 shadow-sm">
+              <div className="rounded-2xl border border-line bg-white p-6 shadow-sm">
                 {/* Header */}
                 <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-[#65a30d]">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-moss">
                       {review.organizationName} · {review.jobTitle}
                     </p>
-                    <p className="mt-1 font-semibold text-[#1f2937]">{review.candidateName}</p>
-                    <p className="text-sm text-[#6b7280]">{review.candidateEmail}</p>
-                    <p className="mt-0.5 text-xs text-[#9ca3af]">
+                    <p className="mt-1 font-semibold text-ink">{review.candidateName}</p>
+                    <p className="text-sm text-ink-3">{review.candidateEmail}</p>
+                    <p className="mt-0.5 text-xs text-ink-4">
                       Generated {formatDateTime(review.stage2GeneratedAt)}
                     </p>
                   </div>
@@ -171,19 +171,19 @@ export default function AdminStage2ReviewsPage() {
 
                 {/* Questions */}
                 <div className="mt-5 space-y-3">
-                  <p className="text-xs font-semibold uppercase text-[#6b7280]">
+                  <p className="text-xs font-semibold uppercase text-ink-3">
                     Generated questions
                   </p>
                   <ol className="space-y-3">
                     {review.questions.map((q) => (
                       <li
                         key={q.id}
-                        className="flex gap-3 rounded-xl border border-[#f3f4f6] bg-[#f9fafb] p-4"
+                        className="flex gap-3 rounded-xl border border-[#f3f4f6] bg-paper-2 p-4"
                       >
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1f2937] text-xs font-bold text-white">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-bold text-white">
                           {q.order}
                         </span>
-                        <p className="text-sm text-[#374151]">{q.questionText}</p>
+                        <p className="text-sm text-ink-2">{q.questionText}</p>
                       </li>
                     ))}
                   </ol>
@@ -194,7 +194,7 @@ export default function AdminStage2ReviewsPage() {
                   <p
                     className={`mt-4 rounded-xl px-3 py-2 text-sm ${
                       msgs[review.evaluationId].type === 'ok'
-                        ? 'bg-[#f7fee7] text-[#365314]'
+                        ? 'bg-signal-wash text-moss'
                         : 'bg-red-50 text-red-700'
                     }`}
                   >
@@ -208,7 +208,7 @@ export default function AdminStage2ReviewsPage() {
                     type="button"
                     disabled={Boolean(busy[review.evaluationId])}
                     onClick={() => void approve(review.evaluationId)}
-                    className="flex items-center gap-2 rounded-xl bg-[#84cc16] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#65a30d] disabled:opacity-50"
+                    className="flex items-center gap-2 rounded-xl bg-signal px-5 py-2.5 text-sm font-semibold text-ink hover:bg-signal-hover disabled:opacity-50"
                   >
                     {busy[review.evaluationId] === 'approve' ? (
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden />

@@ -1,0 +1,9 @@
+faster-whisper>=1.0.3
+# huggingface-hub 1.x/2.x changed APIs that faster-whisper 1.2 still relies on.
+huggingface-hub>=0.23,<1.0
+# PyAV 17+ dropped the `metadata_errors` argument that faster-whisper 1.2 passes when decoding audio.
+av>=14,<17
+piper-tts>=1.2.0
+fastapi>=0.110
+uvicorn>=0.29
+python-multipart>=0.0.9

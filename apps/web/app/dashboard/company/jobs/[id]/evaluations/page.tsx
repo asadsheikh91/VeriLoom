@@ -3,21 +3,12 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import {
-  AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
-  CheckCircle,
-  Clock,
-  Loader2,
-  Shield,
-  Trophy,
-  XCircle
-} from 'lucide-react';
+import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { ApiClientError, apiRequest } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/format-date';
 import { RoleGuard } from '@/components/guards/RoleGuard';
 import { useAuth } from '@/providers/AuthProvider';
+import { Avatar, Bar, EmptyState, PageHeader, SectionHead, Tag } from '@/components/ui/primitives';
 
 type CandidateEval = {
   evaluationId: string;
@@ -37,7 +28,7 @@ type CandidateEval = {
 type ListRes = { evaluations: CandidateEval[] };
 
 const S1_LABEL: Record<string, string> = {
-  PENDING: 'Pending',
+  PENDING: 'Queued',
   PROCESSING: 'Scoring…',
   COMPLETED: 'Scored',
   FAILED: 'Failed'
@@ -45,29 +36,17 @@ const S1_LABEL: Record<string, string> = {
 
 const S2_LABEL: Record<string, string> = {
   PENDING: 'Awaiting Stage 1',
-  AWAITING_ADMIN: 'Awaiting admin review',
+  AWAITING_ADMIN: 'Awaiting review',
   ACTIVE: 'Window open',
   IN_PROGRESS: 'In progress',
-  COMPLETED: 'Completed',
-  INCOMPLETE: 'Incomplete',
+  COMPLETED: 'Scoring…',
+  INCOMPLETE: 'Missed',
+  FORFEITED: 'Forfeited',
   FAILED: 'Failed',
   RESCHEDULED: 'Rescheduled'
 };
 
-function stage1Color(s: string) {
-  if (s === 'COMPLETED') return 'text-[#16a34a]';
-  if (s === 'FAILED') return 'text-red-600';
-  if (s === 'PROCESSING') return 'text-blue-600';
-  return 'text-[#9ca3af]';
-}
-
-function stage2Color(s: string | null) {
-  if (!s) return 'text-[#9ca3af]';
-  if (s === 'COMPLETED') return 'text-[#16a34a]';
-  if (s === 'FAILED' || s === 'INCOMPLETE') return 'text-amber-600';
-  if (s === 'IN_PROGRESS' || s === 'ACTIVE' || s === 'RESCHEDULED') return 'text-blue-600';
-  return 'text-[#9ca3af]';
-}
+const fmt = (n: number | null) => (n === null ? '—' : n.toFixed(1));
 
 export default function JobEvaluationsPage() {
   const params = useParams();
@@ -101,145 +80,151 @@ export default function JobEvaluationsPage() {
 
   return (
     <RoleGuard allowedRoles={['COMPANY']}>
-      <div className="mx-auto w-full max-w-4xl space-y-6">
-        <div className="flex items-center gap-4">
+      <div className="mx-auto w-full max-w-[1080px] space-y-8">
+        <div className="space-y-5">
           <Link
             href={`/dashboard/company/jobs/${jobId}`}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[#6b7280] hover:text-[#84cc16]"
+            className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-ink-3 hover:text-ink"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden />
-            Back to job
+            Back to challenge
           </Link>
+          <PageHeader
+            eyebrow="Candidate evaluations"
+            title={
+              <>
+                The shortlist, <em>ranked.</em>
+              </>
+            }
+            lede="Stage 1 (rubric) and Stage 2 (interview) each carry half of the final score. Integrity flags sit next to the number."
+          />
         </div>
 
-        <header>
-          <h1 className="text-2xl font-bold text-[#1f2937]">Candidate evaluations</h1>
-          <p className="mt-1 text-sm text-[#6b7280]">
-            Ranked by final score (Stage 1 + Stage 2). Candidates still in progress are listed separately.
-          </p>
-        </header>
-
-        {loading && (
-          <p className="flex items-center gap-2 text-[#6b7280]">
-            <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
-            Loading…
-          </p>
-        )}
+        {loading && <p className="text-[13.5px] text-ink-3">Loading…</p>}
         {error && (
-          <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <p className="rounded-lg border border-danger/40 bg-red-50 px-4 py-3 text-sm text-danger" role="alert">
             {error}
           </p>
         )}
 
-        {/* Ranked candidates */}
         {!loading && ranked.length > 0 && (
-          <section className="space-y-3">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-[#374151]">
-              <Trophy className="h-4 w-4 text-[#84cc16]" aria-hidden />
-              Ranked candidates
-            </h2>
-            <ul className="space-y-2">
-              {ranked.map((ev) => (
-                <EvalRow key={ev.evaluationId} ev={ev} jobId={jobId} />
-              ))}
-            </ul>
+          <section>
+            <SectionHead title="Ranked" />
+            <div className="card overflow-hidden">
+              <div className="hidden grid-cols-[2rem_2.4fr_1fr_1fr_0.9fr_0.8fr_1rem] items-center gap-4 border-b border-line bg-paper px-5 py-3 text-[12.5px] font-medium text-ink-3 md:grid">
+                <span>#</span>
+                <span>Candidate</span>
+                <span>Rubric</span>
+                <span>Interview</span>
+                <span>Integrity</span>
+                <span className="text-right">Final</span>
+                <span />
+              </div>
+              <ul className="divide-y divide-line">
+                {ranked.map((ev) => (
+                  <Row key={ev.evaluationId} ev={ev} />
+                ))}
+              </ul>
+            </div>
           </section>
         )}
 
-        {/* In progress */}
         {!loading && inProgress.length > 0 && (
-          <section className="space-y-3">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-[#374151]">
-              <Clock className="h-4 w-4 text-[#9ca3af]" aria-hidden />
-              Evaluations in progress
-            </h2>
-            <ul className="space-y-2">
+          <section>
+            <SectionHead title="In progress" />
+            <ul className="card divide-y divide-line overflow-hidden">
               {inProgress.map((ev) => (
-                <EvalRow key={ev.evaluationId} ev={ev} jobId={jobId} />
+                <li key={ev.evaluationId}>
+                  <Link
+                    href={`/dashboard/company/evaluations/${ev.evaluationId}`}
+                    className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-paper"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Avatar name={ev.candidateName} />
+                      <div>
+                        <p className="text-[15px] font-semibold text-ink">{ev.candidateName}</p>
+                        <p className="text-[13px] text-ink-3">Submitted {formatDateTime(ev.submittedAt)}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Tag tone={ev.stage1Status === 'FAILED' ? 'warn' : 'info'}>
+                        Rubric · {S1_LABEL[ev.stage1Status] ?? ev.stage1Status}
+                      </Tag>
+                      {ev.stage2Status ? (
+                        <Tag tone={['INCOMPLETE', 'FORFEITED', 'FAILED'].includes(ev.stage2Status) ? 'warn' : 'neutral'}>
+                          Interview · {S2_LABEL[ev.stage2Status] ?? ev.stage2Status}
+                        </Tag>
+                      ) : null}
+                    </div>
+                  </Link>
+                </li>
               ))}
             </ul>
           </section>
         )}
 
         {!loading && evaluations.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-[#e5e7eb] bg-white p-10 text-center">
-            <Shield className="mx-auto h-10 w-10 text-[#9ca3af]" aria-hidden />
-            <p className="mt-3 text-sm text-[#6b7280]">No evaluations yet for this job posting.</p>
-          </div>
+          <EmptyState
+            title="No evaluations yet"
+            body="When candidates submit this challenge, they'll appear here as soon as they're scored."
+          />
         )}
       </div>
     </RoleGuard>
   );
 }
 
-function EvalRow({ ev, jobId }: { ev: CandidateEval; jobId: string }) {
-  const hasViolations = ev.proctoringViolationCount > 0;
+function Row({ ev }: { ev: CandidateEval }) {
+  const flags = ev.proctoringViolationCount;
   return (
     <li>
       <Link
         href={`/dashboard/company/evaluations/${ev.evaluationId}`}
-        className="flex flex-col gap-3 rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm transition hover:border-[#d9f99d] hover:shadow-md sm:flex-row sm:items-center sm:justify-between"
+        className="group grid items-center gap-x-4 gap-y-3 px-5 py-4 transition-colors hover:bg-paper md:grid-cols-[2rem_2.4fr_1fr_1fr_0.9fr_0.8fr_1rem]"
       >
-        <div className="min-w-0 flex-1 space-y-1.5">
-          {/* Name + rank */}
-          <div className="flex items-center gap-2">
-            {ev.rank !== null && (
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1f2937] text-xs font-bold text-white">
-                {ev.rank}
-              </span>
-            )}
-            <p className="font-semibold text-[#1f2937] truncate">{ev.candidateName}</p>
-            {hasViolations && (
-              <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
-                <AlertTriangle className="h-3 w-3" aria-hidden />
-                {ev.proctoringViolationCount} flag{ev.proctoringViolationCount !== 1 ? 's' : ''}
-              </span>
-            )}
+        <span className="text-[13px] font-medium tabular-nums text-ink-4">{ev.rank ?? ''}</span>
+
+        <div className="flex min-w-0 items-center gap-3">
+          <Avatar name={ev.candidateName} />
+          <div className="min-w-0">
+            <p className="truncate text-[15.5px] font-semibold text-ink">{ev.candidateName}</p>
+            <p className="text-[13px] text-ink-3">Submitted {formatDateTime(ev.submittedAt)}</p>
           </div>
-
-          {/* Stage statuses */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-            <span className={`flex items-center gap-1 font-medium ${stage1Color(ev.stage1Status)}`}>
-              {ev.stage1Status === 'COMPLETED' ? (
-                <CheckCircle className="h-3.5 w-3.5" aria-hidden />
-              ) : ev.stage1Status === 'FAILED' ? (
-                <XCircle className="h-3.5 w-3.5" aria-hidden />
-              ) : (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-              )}
-              S1: {S1_LABEL[ev.stage1Status] ?? ev.stage1Status}
-              {ev.stage1WeightedScore !== null && (
-                <span className="text-[#9ca3af]">({ev.stage1WeightedScore.toFixed(1)}/50)</span>
-              )}
-            </span>
-
-            {ev.stage2Status && (
-              <span className={`flex items-center gap-1 font-medium ${stage2Color(ev.stage2Status)}`}>
-                <Shield className="h-3.5 w-3.5" aria-hidden />
-                S2: {S2_LABEL[ev.stage2Status] ?? ev.stage2Status}
-                {ev.stage2WeightedScore !== null && (
-                  <span className="text-[#9ca3af]">({ev.stage2WeightedScore.toFixed(1)}/50)</span>
-                )}
-              </span>
-            )}
-          </div>
-
-          <p className="text-[11px] text-[#9ca3af]">Submitted {formatDateTime(ev.submittedAt)}</p>
         </div>
 
-        {/* Final score */}
-        <div className="flex items-center gap-4">
-          {ev.finalScore !== null ? (
-            <div className="text-right">
-              <p className="text-2xl font-bold text-[#1f2937]">{ev.finalScore.toFixed(1)}</p>
-              <p className="text-xs text-[#9ca3af]">/ 100</p>
-            </div>
+        <ScoreCell label="Rubric" value={ev.stage1WeightedScore} />
+        <ScoreCell label="Interview" value={ev.stage2WeightedScore} />
+
+        <div>
+          {flags > 0 ? (
+            <Tag tone="warn">
+              {flags} flag{flags === 1 ? '' : 's'}
+            </Tag>
           ) : (
-            <p className="text-sm text-[#9ca3af]">—</p>
+            <Tag tone="ok">Clean</Tag>
           )}
-          <ArrowRight className="h-4 w-4 shrink-0 text-[#65a30d]" aria-hidden />
         </div>
+
+        <p className="font-display text-[30px] leading-none tabular-nums text-ink md:text-right">{fmt(ev.finalScore)}</p>
+
+        <ChevronRight
+          className="hidden h-4 w-4 text-ink-4 transition-transform group-hover:translate-x-0.5 group-hover:text-ink md:block"
+          aria-hidden
+        />
       </Link>
     </li>
+  );
+}
+
+function ScoreCell({ label, value }: { label: string; value: number | null }) {
+  return (
+    <div>
+      <p className="text-[13.5px] tabular-nums text-ink-2">
+        <span className="mr-1.5 text-[12px] text-ink-4 md:hidden">{label}</span>
+        {fmt(value)}
+        <span className="text-ink-4"> / 50</span>
+      </p>
+      <Bar value={value ?? 0} max={50} className="mt-1.5" />
+    </div>
   );
 }

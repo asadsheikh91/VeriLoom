@@ -63,17 +63,17 @@ function ConsentContent() {
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6">
       <div className="text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1f2937] shadow-lg">
-          <Shield className="h-7 w-7 text-[#84cc16]" aria-hidden />
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-ink shadow-lg">
+          <Shield className="h-7 w-7 text-moss-2" aria-hidden />
         </div>
-        <h1 className="mt-4 text-2xl font-bold text-[#1f2937]">Stage 2 — Verification Round</h1>
-        <p className="mt-2 text-sm text-[#6b7280]">
+        <h1 className="mt-4 text-2xl font-bold text-ink">Stage 2 — Verification Round</h1>
+        <p className="mt-2 text-sm text-ink-3">
           Read the rules carefully before you begin. This session is proctored and timed.
         </p>
       </div>
 
-      <div className="rounded-2xl border border-[#e5e7eb] bg-white p-6 shadow-sm">
-        <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-[#374151]">
+      <div className="rounded-2xl border border-line bg-white p-6 shadow-sm">
+        <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-ink-2">
           Session rules
         </h2>
         <ul className="space-y-5">
@@ -81,12 +81,12 @@ function ConsentContent() {
             const Icon = rule.icon;
             return (
               <li key={rule.title} className="flex gap-4">
-                <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#f3f4f6]">
-                  <Icon className="h-4 w-4 text-[#374151]" aria-hidden />
+                <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-paper-3">
+                  <Icon className="h-4 w-4 text-ink-2" aria-hidden />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-[#1f2937]">{rule.title}</p>
-                  <p className="mt-0.5 text-sm text-[#6b7280]">{rule.body}</p>
+                  <p className="text-sm font-semibold text-ink">{rule.title}</p>
+                  <p className="mt-0.5 text-sm text-ink-3">{rule.body}</p>
                 </div>
               </li>
             );
@@ -98,12 +98,12 @@ function ConsentContent() {
         <p className="text-sm font-semibold text-amber-900">Before you proceed</p>
         <p className="mt-1 text-sm text-amber-800">
           Make sure you are in a quiet environment with a stable internet connection and at least
-          30 minutes of uninterrupted time. Once you click "Enter session", the clock starts
+          30 minutes of uninterrupted time. Once you click &quot;Enter session&quot;, the clock starts
           immediately.
         </p>
       </div>
 
-      <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm">
+      <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-white p-5 shadow-sm">
         <div className="relative mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center">
           <input
             type="checkbox"
@@ -113,13 +113,13 @@ function ConsentContent() {
           />
           <div
             className={`flex h-5 w-5 items-center justify-center rounded border-2 transition-colors ${
-              agreed ? 'border-[#84cc16] bg-[#84cc16]' : 'border-[#d1d5db] bg-white'
+              agreed ? 'border-line bg-signal' : 'border-[#d1d5db] bg-white'
             }`}
           >
             {agreed && <CheckSquare className="h-3.5 w-3.5 text-white" aria-hidden />}
           </div>
         </div>
-        <p className="text-sm text-[#374151]">
+        <p className="text-sm text-ink-2">
           I have read and understand all the rules. I am ready to begin and accept that my session
           activity will be monitored and shared with the employer.
         </p>
@@ -129,7 +129,7 @@ function ConsentContent() {
         <button
           type="button"
           onClick={handleBack}
-          className="rounded-xl border border-[#e5e7eb] px-5 py-3 text-sm font-semibold text-[#374151] hover:bg-[#f9fafb]"
+          className="rounded-xl border border-line px-5 py-3 text-sm font-semibold text-ink-2 hover:bg-paper-2"
         >
           Go back
         </button>
@@ -137,7 +137,7 @@ function ConsentContent() {
           type="button"
           disabled={!agreed || !evaluationId}
           onClick={handleEnter}
-          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#1f2937] py-3 text-sm font-semibold text-white shadow-sm hover:bg-black disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-ink py-3 text-sm font-semibold text-white shadow-sm hover:bg-black disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Shield className="h-4 w-4" aria-hidden />
           Enter session
@@ -152,7 +152,7 @@ export default function Stage2ConsentPage() {
     <RoleGuard allowedRoles={['INDIVIDUAL']}>
       <Suspense
         fallback={
-          <div className="flex h-64 items-center justify-center text-sm text-[#6b7280]">
+          <div className="flex h-64 items-center justify-center text-sm text-ink-3">
             Loading…
           </div>
         }

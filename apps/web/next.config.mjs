@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -15,6 +16,19 @@ const repoRoot = path.resolve(__dirname, '..', '..');
 loadEnvConfig(repoRoot, dev);
 loadEnvConfig(__dirname, dev);
 
+// `loadEnvConfig` caches its first result, and Next has already loaded apps/web's env by the time
+// this file runs, so the calls above return without ever reading the repo-root `.env`.
+// Copy the web-relevant keys across explicitly (apps/web/.env* still wins when a key is already set).
+const rootEnvFile = path.join(repoRoot, '.env');
+if (fs.existsSync(rootEnvFile)) {
+  for (const line of fs.readFileSync(rootEnvFile, 'utf8').split(/\r?\n/)) {
+    const m = /^\s*(NEXT_PUBLIC_[A-Z0-9_]+|API_PROXY_TARGET)\s*=\s*(.*?)\s*$/.exec(line);
+    if (m && process.env[m[1]] === undefined) {
+      process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+    }
+  }
+}
+
 const stripTrailingSlash = (value) => value.replace(/\/$/, '');
 
 /**
@@ -30,6 +44,11 @@ const apiProxyTarget = () => {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Root-level .env values are loaded above but Next does not inline them into the client/edge
+  // bundles on its own, so pin the demo flag explicitly (read by layout, AuthProvider, middleware).
+  env: {
+    NEXT_PUBLIC_DEMO_MODE: process.env.NEXT_PUBLIC_DEMO_MODE === 'true' ? 'true' : 'false'
+  },
   async redirects() {
     return [
       { source: '/company/dashboard', destination: '/dashboard/company', permanent: false },
@@ -37,16 +56,21 @@ const nextConfig = {
     ];
   },
   async rewrites() {
+    // Local speech service (Whisper STT + Piper TTS). Same-origin proxy => no CORS, and the service stays bound to 127.0.0.1.
+    const speech = {
+      source: '/speech/:path*',
+      destination: `${stripTrailingSlash(process.env.SPEECH_PROXY_TARGET?.trim() || 'http://127.0.0.1:8765')}/:path*`
+    };
     if (process.env.NODE_ENV === 'production') {
       const t = process.env.API_PROXY_TARGET?.trim();
-      if (!t) return [];
-      return [{ source: '/api/:path*', destination: `${stripTrailingSlash(t)}/api/:path*` }];
+      return [...(t ? [{ source: '/api/:path*', destination: `${stripTrailingSlash(t)}/api/:path*` }] : []), speech];
     }
     return [
       {
         source: '/api/:path*',
         destination: `${apiProxyTarget()}/api/:path*`
-      }
+      },
+      speech
     ];
   }
 };

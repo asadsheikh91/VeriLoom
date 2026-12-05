@@ -5,12 +5,20 @@ export const config = {
   port: env.PORT,
   corsOrigin: env.CORS_ORIGIN ?? '*',
   databaseUrl: env.DATABASE_URL,
+  demoMode: env.DEMO_MODE,
+  stage2AutoApprove: env.STAGE2_AUTO_APPROVE,
+  github: { token: env.GITHUB_TOKEN },
   clerk: {
-    secretKey: env.CLERK_SECRET_KEY,
+    secretKey: env.CLERK_SECRET_KEY ?? '',
     publishableKey: env.CLERK_PUBLISHABLE_KEY ?? ''
   },
   ai: {
     provider: env.AI_PROVIDER,
+    openrouter: {
+      apiKey: env.OPENROUTER_API_KEY,
+      baseUrl: (env.OPENROUTER_BASE_URL ?? 'https://openrouter.ai/api/v1').replace(/\/$/, ''),
+      model: env.OPENROUTER_MODEL ?? 'anthropic/claude-sonnet-4.5'
+    },
     openai: {
       apiKey: env.OPENAI_API_KEY,
       model: env.OPENAI_MODEL ?? 'gpt-4.1-mini'

@@ -11,7 +11,7 @@ export default function ForgotPasswordPage() {
       </p>
       <Link
         href={ROUTES.login}
-        className="mt-8 text-sm font-semibold text-[#84cc16] hover:text-[#65a30d] hover:underline"
+        className="mt-8 text-sm font-semibold text-moss-2 hover:text-moss hover:underline"
       >
         Back to Log In
       </Link>

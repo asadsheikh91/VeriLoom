@@ -358,6 +358,9 @@ model JobEvaluation {
   /// JSON array of proctoring violation events: [{type, occurredAt}]
   proctoringLog     Json       @default("[]")
 
+  /// What the Stage 1 evaluator read from the candidate's repository: files, automated API checks, errors.
+  repoEvidence      Json?
+
   // Final weighted score (50% stage1 + 50% stage2)
   finalScore Decimal? @db.Decimal(8, 2)
 

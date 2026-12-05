@@ -2,388 +2,257 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import {
-  Award,
-  BadgeCheck,
-  Briefcase,
-  CheckCircle2,
-  Clock3,
-  FolderCheck,
-  Shield,
-  Sparkles,
-} from 'lucide-react';
+import { ArrowRight, ChevronRight } from 'lucide-react';
 import { apiRequest } from '@/lib/api-client';
+import { formatDateTime } from '@/lib/format-date';
 import { RoleGuard } from '@/components/guards/RoleGuard';
-import { IndividualDashboardSkeleton } from '@/components/individual-dashboard/DashboardSkeleton';
 import { useAuth } from '@/providers/AuthProvider';
+import {
+  CardList,
+  EmptyState,
+  PageHeader,
+  Pipeline,
+  SectionHead,
+  StatStrip,
+  Tag,
+} from '@/components/ui/primitives';
 
-type SubmissionListItem = {
+type Evaluation = {
   id: string;
-  status: 'IN_PROGRESS' | 'SUBMITTED' | 'WITHDRAWN';
+  stage1Status: string;
+  stage2Status: string;
+  stage1Score: number | null;
+  stage1MaxScore: number | null;
+  stage2Score: number | null;
+  stage2MaxScore: number | null;
+  finalScore: number | null;
 };
 
-type SkillProfile = {
-  id: string;
+type MyApplication = {
+  applicationId: string;
+  jobId: string;
+  jobTitle: string;
+  category: string | null;
+  organizationName: string;
+  responseStatus: 'DRAFT' | 'SUBMITTED' | 'NOT_STARTED';
+  submittedAt: string | null;
+  evaluation: Evaluation | null;
 };
 
-const cardBase =
-  'rounded-[24px] border border-[#e5e7eb] bg-white p-6 shadow-[0_18px_40px_rgba(0,0,0,0.10)]';
+type JobRow = {
+  id: string;
+  title: string;
+  dueAt: string;
+  organizationName: string;
+  jobField: string | null;
+  isPastDue: boolean;
+};
 
-function displayNameFromUsername(username: string) {
-  const cleaned = username.replace(/[._-]+/g, ' ').trim();
-  return cleaned
-    .split(' ')
-    .filter(Boolean)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-    .join(' ');
+function firstName(username: string) {
+  const w = username.replace(/[._-]+/g, ' ').trim().split(' ')[0] ?? '';
+  return w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : 'there';
 }
 
-function DonutOverall({ value }: { value: number }) {
-  return (
-    <div className="relative mx-auto flex h-44 w-44 items-center justify-center">
-      <div
-        className="absolute inset-0 rounded-full"
-        style={{
-          background: `conic-gradient(#65a30d ${value * 3.6}deg, #d9f99d 0deg)`,
-        }}
-        aria-hidden
-      />
-      <div className="absolute inset-5 flex flex-col items-center justify-center rounded-full bg-white text-center shadow-inner">
-        <span className="text-3xl font-bold text-[#1f2937]">{value}%</span>
-        <span className="mt-1 max-w-[5rem] text-xs leading-tight text-[#6b7280]">Overall Progress</span>
-      </div>
-    </div>
-  );
-}
-
-function ProgressBarRow({
-  label,
-  value,
-  color,
-}: {
+/** Where the application is in the pipeline, and what (if anything) the candidate should do next. */
+function progressOf(a: MyApplication): {
+  reached: 0 | 1 | 2 | 3 | 4;
   label: string;
-  value: number;
-  color: string;
-}) {
-  return (
-    <div>
-      <div className="mb-2 flex justify-between text-sm">
-        <span className="font-medium text-[#1f2937]">{label}</span>
-        <span className="text-[#6b7280]">{value}%</span>
-      </div>
-      <div className="h-2.5 overflow-hidden rounded-full bg-[#f3f4f6]">
-        <div
-          className="h-full rounded-full transition-all"
-          style={{ width: `${value}%`, backgroundColor: color }}
-        />
-      </div>
-    </div>
-  );
+  tone: 'ok' | 'warn' | 'info' | 'neutral';
+  action?: { href: string; text: string };
+} {
+  if (a.responseStatus !== 'SUBMITTED') {
+    return {
+      reached: 0,
+      label: 'Draft',
+      tone: 'neutral',
+      action: { href: `/dashboard/individual/jobs/${a.jobId}`, text: 'Continue' },
+    };
+  }
+  const ev = a.evaluation;
+  if (!ev || ['PENDING', 'PROCESSING'].includes(ev.stage1Status)) return { reached: 1, label: 'Scoring submission', tone: 'info' };
+  if (ev.stage1Status === 'FAILED') return { reached: 1, label: 'Needs admin attention', tone: 'warn' };
+  if (ev.finalScore !== null) return { reached: 4, label: 'Verified', tone: 'ok' };
+  switch (ev.stage2Status) {
+    case 'ACTIVE':
+    case 'RESCHEDULED':
+      return {
+        reached: 2,
+        label: 'Interview ready',
+        tone: 'ok',
+        action: { href: `/dashboard/individual/stage2/consent?evaluationId=${ev.id}`, text: 'Start interview' },
+      };
+    case 'IN_PROGRESS':
+      return { reached: 2, label: 'Interview in progress', tone: 'info' };
+    case 'COMPLETED':
+      return { reached: 3, label: 'Scoring interview', tone: 'info' };
+    case 'FORFEITED':
+    case 'INCOMPLETE':
+      return { reached: 2, label: 'Interview missed', tone: 'warn' };
+    default:
+      return { reached: 2, label: 'Preparing interview', tone: 'info' };
+  }
 }
 
 export default function IndividualDashboardHome() {
   const { token, user } = useAuth();
-
-  const [submissions, setSubmissions] = useState<SubmissionListItem[]>([]);
-  const [profiles, setProfiles] = useState<SkillProfile[]>([]);
+  const [apps, setApps] = useState<MyApplication[]>([]);
+  const [jobs, setJobs] = useState<JobRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const welcomeName = user ? displayNameFromUsername(user.username ?? user.clerkUserId) : 'Alex';
 
   useEffect(() => {
     if (!token) {
-      // Avoid permanent loading state while auth token is hydrating.
       setLoading(false);
       return;
     }
-    setLoading(true);
-    setError(null);
-    void (async () => {
-      const [submissionsResult, profilesResult] = await Promise.allSettled([
-        apiRequest<SubmissionListItem[]>('/api/submissions/me', { token, timeoutMs: 8000 }),
-        apiRequest<SkillProfile[]>('/api/skill-profiles/me', { token, timeoutMs: 8000 })
+    let live = true;
+    const load = async () => {
+      const [a, j] = await Promise.allSettled([
+        apiRequest<{ applications: MyApplication[] }>('/api/job-applications/me', { token }),
+        apiRequest<{ jobs: JobRow[] }>('/api/job-postings', { token }),
       ]);
-
-      if (submissionsResult.status === 'fulfilled') {
-        setSubmissions(submissionsResult.value.data);
-      } else {
-        const maybeErr = submissionsResult.reason as Error;
-        setSubmissions([]);
-        setError(maybeErr.message || 'Failed to load submissions');
-      }
-
-      if (profilesResult.status === 'fulfilled') {
-        setProfiles(profilesResult.value.data);
-      } else {
-        const maybeErr = profilesResult.reason as Error;
-        setProfiles([]);
-        setError((prev) => prev ?? maybeErr.message ?? 'Failed to load skill profiles');
-      }
-
+      if (!live) return;
+      if (a.status === 'fulfilled') setApps(a.value.data.applications);
+      if (j.status === 'fulfilled') setJobs(j.value.data.jobs);
       setLoading(false);
-    })();
+    };
+    void load();
+    // Evaluations finish in the background — refresh while anything is still moving.
+    const t = window.setInterval(() => void load(), 6000);
+    return () => {
+      live = false;
+      window.clearInterval(t);
+    };
   }, [token]);
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (window.location.hash === '#messages') {
-      document.getElementById('messages')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, [loading]);
-
-  const submittedCount = useMemo(() => submissions.filter((s) => s.status === 'SUBMITTED').length, [submissions]);
-
-  const stats = useMemo(
-    () => [
-      {
-        title: 'Skills Verified',
-        value: profiles.length,
-        icon: BadgeCheck,
-        iconWrap: 'bg-[#ecfccb] text-[#65a30d]',
-      },
-      {
-        title: 'Projects Completed',
-        value: submittedCount,
-        icon: FolderCheck,
-        iconWrap: 'bg-[#dcfce7] text-[#16a34a]',
-      },
-      {
-        title: 'Job Matches',
-        value: 15,
-        icon: Briefcase,
-        iconWrap: 'bg-[#dbeafe] text-[#3b82f6]',
-      },
-    ],
-    [profiles.length, submittedCount],
-  );
+  const applied = useMemo(() => new Set(apps.map((a) => a.jobId)), [apps]);
+  const open = useMemo(() => jobs.filter((j) => !j.isPastDue && !applied.has(j.id)), [jobs, applied]);
+  const best = useMemo(() => {
+    const scores = apps.map((a) => a.evaluation?.finalScore).filter((s): s is number => s != null);
+    return scores.length ? Math.max(...scores) : null;
+  }, [apps]);
+  const interviewReady = apps.filter((a) => progressOf(a).label === 'Interview ready').length;
+  const name = firstName(user?.username ?? user?.clerkUserId ?? '');
 
   return (
     <RoleGuard allowedRoles={['INDIVIDUAL']}>
-      <div className="mx-auto w-full max-w-[1440px] space-y-6">
-        {loading && <IndividualDashboardSkeleton />}
-        {error && (
-          <p className="rounded-[24px] border border-red-200 bg-red-50 px-6 py-4 text-red-700 shadow-sm" role="alert">
-            {error}
-          </p>
-        )}
+      <div className="mx-auto w-full max-w-[1080px] space-y-10">
+        <PageHeader
+          eyebrow="Overview"
+          title={
+            <>
+              Good to see you, <em>{name}.</em>
+            </>
+          }
+          lede="Ship a real project, get scored against the company's rubric, then defend it in a short interview."
+          actions={
+            <Link href="/dashboard/individual/jobs" className="btn-primary">
+              Browse challenges
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
+          }
+        />
 
-        {!loading && !error && (
-          <>
-            <section className={`${cardBase} relative overflow-hidden`}>
-              <div
-                className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-[#d9f99d]/40 blur-2xl"
-                aria-hidden
-              />
-              <div className="relative">
-                <h1 className="text-2xl font-bold tracking-tight text-[#1f2937] sm:text-[1.75rem]">
-                  Welcome Back, {welcomeName}!
-                </h1>
-                <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-[#6b7280]">
-                  Showcasing your skills and achievements.
-                </p>
-              </div>
-            </section>
+        <StatStrip
+          stats={[
+            { label: 'Open challenges', value: loading ? '–' : open.length, hint: 'not yet attempted' },
+            { label: 'Submitted', value: loading ? '–' : apps.filter((a) => a.responseStatus === 'SUBMITTED').length },
+            { label: 'Interview ready', value: loading ? '–' : interviewReady, hint: interviewReady ? 'waiting on you' : undefined },
+            { label: 'Best score', value: best === null ? '—' : best.toFixed(0), hint: best === null ? 'no verified result yet' : 'out of 100' },
+          ]}
+        />
 
-            <section className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-              {stats.map((s) => {
-                const Icon = s.icon;
+        <section>
+          <SectionHead title="Your submissions" />
+          {apps.length === 0 ? (
+            <EmptyState
+              title="Nothing submitted yet"
+              body="Pick a challenge, build it against the real API, and submit your repo. Your progress will show up here."
+              action={
+                <Link href="/dashboard/individual/jobs" className="btn-ink">
+                  Find a challenge
+                </Link>
+              }
+            />
+          ) : (
+            <CardList>
+              {apps.map((a) => {
+                const p = progressOf(a);
+                const ev = a.evaluation;
                 return (
-                  <div key={s.title} className={cardBase}>
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <p className="text-sm font-medium text-[#6b7280]">{s.title}</p>
-                        <p className="mt-2 text-3xl font-bold tabular-nums text-[#1f2937]">{s.value}</p>
-                      </div>
-                      <div
-                        className={`flex h-12 w-12 items-center justify-center rounded-2xl ${s.iconWrap}`}
+                  <li key={a.applicationId} className="grid items-center gap-x-6 gap-y-3 p-5 md:grid-cols-[1fr_auto_auto]">
+                    <div className="min-w-0">
+                      <Link
+                        href={`/dashboard/individual/jobs/${a.jobId}`}
+                        className="text-[16px] font-semibold text-ink hover:underline"
                       >
-                        <Icon className="h-6 w-6" aria-hidden />
-                      </div>
+                        {a.jobTitle}
+                      </Link>
+                      <p className="mt-1 text-[13px] text-ink-3">
+                        {a.organizationName}
+                        {a.category ? ` · ${a.category}` : ''}
+                        {a.submittedAt ? ` · submitted ${formatDateTime(a.submittedAt)}` : ''}
+                      </p>
                     </div>
-                  </div>
+
+                    <div className="flex flex-col items-start gap-2 md:items-end">
+                      <Tag tone={p.tone}>{p.label}</Tag>
+                      <Pipeline reached={p.reached} />
+                    </div>
+
+                    <div className="min-w-[8.5rem] md:text-right">
+                      {p.action ? (
+                        <Link href={p.action.href} className="btn-primary !py-2">
+                          {p.action.text}
+                          <ArrowRight className="h-4 w-4" aria-hidden />
+                        </Link>
+                      ) : ev?.finalScore != null ? (
+                        <p className="font-display text-[34px] leading-none tabular-nums text-ink">
+                          {ev.finalScore.toFixed(1)}
+                          <span className="ml-1 text-[12px] font-medium text-ink-4">/100</span>
+                        </p>
+                      ) : (
+                        <span className="text-[13px] text-ink-4">—</span>
+                      )}
+                    </div>
+                  </li>
                 );
               })}
-            </section>
+            </CardList>
+          )}
+        </section>
 
-            <div className="grid gap-6 xl:grid-cols-12">
-              <div className="space-y-6 xl:col-span-8">
-                <section className={cardBase}>
-                  <h2 className="text-lg font-bold text-[#1f2937]">My Skill Progress</h2>
-                  <div className="mt-6 grid gap-8 lg:grid-cols-2 lg:items-center">
-                    <DonutOverall value={85} />
-                    <div className="space-y-5">
-                      <ProgressBarRow label="Coding Proficiency" value={85} color="#65a30d" />
-                      <ProgressBarRow label="Communication" value={70} color="#84cc16" />
-                      <ProgressBarRow label="Problem Solving" value={60} color="#a3e635" />
+        <section>
+          <SectionHead
+            title="Open challenges"
+            action={
+              <Link href="/dashboard/individual/jobs" className="text-[13.5px] font-medium text-ink-3 hover:text-ink">
+                View all
+              </Link>
+            }
+          />
+          {open.length === 0 && !loading ? (
+            <p className="text-[14.5px] text-ink-3">You&apos;ve opened every available challenge.</p>
+          ) : (
+            <CardList>
+              {open.slice(0, 5).map((j) => (
+                <li key={j.id}>
+                  <Link
+                    href={`/dashboard/individual/jobs/${j.id}`}
+                    className="group flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-paper"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-[15.5px] font-semibold text-ink">{j.title}</p>
+                      <p className="mt-0.5 text-[13px] text-ink-3">
+                        {j.jobField ?? 'General'} · due {formatDateTime(j.dueAt)}
+                      </p>
                     </div>
-                  </div>
-                </section>
-
-                <section className={cardBase}>
-                  <h2 className="text-lg font-bold text-[#1f2937]">Recent Projects</h2>
-                  <ul className="mt-5 divide-y divide-[#e5e7eb]">
-                    {[
-                      {
-                        name: 'E-Commerce Website Development',
-                        status: 'Completed',
-                        color: '#16a34a',
-                        Icon: CheckCircle2,
-                      },
-                      {
-                        name: 'Machine Learning App',
-                        status: 'In Progress',
-                        color: '#eab308',
-                        Icon: Clock3,
-                      },
-                      {
-                        name: 'Portfolio Site Redesign',
-                        status: 'Completed',
-                        color: '#16a34a',
-                        Icon: CheckCircle2,
-                      },
-                    ].map((row) => (
-                      <li key={row.name} className="flex items-center gap-4 py-4 first:pt-0 last:pb-0">
-                        <div
-                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
-                          style={{ backgroundColor: `${row.color}18`, color: row.color }}
-                        >
-                          <row.Icon className="h-5 w-5" aria-hidden />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="font-semibold text-[#1f2937]">{row.name}</p>
-                          <p className="text-sm" style={{ color: row.color }}>
-                            {row.status}
-                          </p>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mt-4">
-                    <Link
-                      href="/dashboard/individual/submissions"
-                      className="text-sm font-semibold text-[#84cc16] transition hover:text-[#65a30d] hover:underline"
-                    >
-                      View all submissions
-                    </Link>
-                  </div>
-                </section>
-              </div>
-
-              <div className="space-y-6 xl:col-span-4">
-                <section className={cardBase}>
-                  <h2 className="text-lg font-bold text-[#1f2937]">Opportunities for You</h2>
-                  <ul className="mt-4 space-y-3">
-                    {[
-                      {
-                        role: 'Frontend Developer',
-                        company: 'TechCorp',
-                        Icon: BadgeCheck,
-                        color: '#16a34a',
-                      },
-                      {
-                        role: 'UX Designer',
-                        company: 'Creative Studio',
-                        Icon: Sparkles,
-                        color: '#ca8a04',
-                      },
-                      {
-                        role: 'Internship',
-                        company: 'Innovate Labs',
-                        Icon: Briefcase,
-                        color: '#3b82f6',
-                      },
-                    ].map((job) => (
-                      <li
-                        key={job.role}
-                        className="flex items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-[#fafafa] px-3 py-3"
-                      >
-                        <div
-                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                          style={{ backgroundColor: `${job.color}14`, color: job.color }}
-                        >
-                          <job.Icon className="h-5 w-5" aria-hidden />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-[#1f2937]">{job.role}</p>
-                          <p className="text-xs text-[#6b7280]">{job.company}</p>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                  <Link
-                    href="/dashboard/individual/tracks"
-                    className="mt-5 inline-block text-sm font-semibold text-[#84cc16] transition hover:text-[#65a30d] hover:underline"
-                  >
-                    View All Jobs
+                    <ChevronRight className="h-4 w-4 shrink-0 text-ink-4 transition-transform group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden />
                   </Link>
-                </section>
-
-                <section className={cardBase}>
-                  <h2 className="text-lg font-bold text-[#1f2937]">Certifications</h2>
-                  <ul className="mt-4 space-y-3">
-                    {[
-                      { name: 'JavaScript Expert', Icon: Award, color: '#ca8a04' },
-                      { name: 'Python Developer', Icon: BadgeCheck, color: '#3b82f6' },
-                      { name: 'AWS Certified', Icon: Shield, color: '#84cc16' },
-                    ].map((c) => (
-                      <li
-                        key={c.name}
-                        className="flex items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-[#fafafa] px-3 py-3"
-                      >
-                        <div
-                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                          style={{ backgroundColor: `${c.color}14`, color: c.color }}
-                        >
-                          <c.Icon className="h-5 w-5" aria-hidden />
-                        </div>
-                        <p className="text-sm font-semibold text-[#1f2937]">{c.name}</p>
-                      </li>
-                    ))}
-                  </ul>
-                  <Link
-                    href="/dashboard/individual/skills"
-                    className="mt-5 inline-block text-sm font-semibold text-[#84cc16] transition hover:text-[#65a30d] hover:underline"
-                  >
-                    View All
-                  </Link>
-                </section>
-
-                <section id="messages" className={`${cardBase} scroll-mt-28`}>
-                  <h2 className="text-lg font-bold text-[#1f2937]">Messages</h2>
-                  <ul className="mt-4 space-y-4">
-                    {[
-                      { sender: 'Hiring Manager', subject: 'Interview Details', time: '2h ago', initials: 'HM' },
-                      { sender: 'Emma R.', subject: 'Great job on your project!', time: '1d ago', initials: 'ER' },
-                      {
-                        sender: 'Career Coach',
-                        subject: 'Let’s discuss your goals',
-                        time: '3d ago',
-                        initials: 'CC',
-                      },
-                    ].map((m) => (
-                      <li key={m.sender + m.time} className="flex gap-3">
-                        <span
-                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
-                          style={{ backgroundColor: '#65a30d' }}
-                        >
-                          {m.initials}
-                        </span>
-                        <div className="min-w-0 flex-1 border-b border-[#e5e7eb] pb-4 last:border-0 last:pb-0">
-                          <div className="flex flex-wrap items-baseline justify-between gap-2">
-                            <p className="text-sm font-semibold text-[#1f2937]">{m.sender}</p>
-                            <p className="text-xs text-[#6b7280]">{m.time}</p>
-                          </div>
-                          <p className="mt-1 text-sm text-[#6b7280]">{m.subject}</p>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              </div>
-            </div>
-          </>
-        )}
+                </li>
+              ))}
+            </CardList>
+          )}
+        </section>
       </div>
     </RoleGuard>
   );

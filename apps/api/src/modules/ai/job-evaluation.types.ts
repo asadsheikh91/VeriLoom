@@ -1,7 +1,16 @@
+import type { ApiCheck, RepoSnapshot } from '../repo/github-repo.reader';
+
 // ─────────────────────────────────────────────────────────────
 // AI types specific to the job evaluation pipeline.
 // These are separate from the existing skill-track evaluation types.
 // ─────────────────────────────────────────────────────────────
+
+/** The candidate's repository as read by the evaluator (or why it could not be read). */
+export type RepoInput = {
+  snapshot: RepoSnapshot | null;
+  apiChecks: ApiCheck[];
+  error: string | null;
+};
 
 export type JobAssessmentQuestionInput = {
   questionId: string;
@@ -19,7 +28,9 @@ export type ScoreStage1Input = {
   submission: {
     responseText: string | null;
     repoUrl: string | null;
-    fileNames: string[]; // names only — content not accessible to AI
+    fileNames: string[]; // uploaded attachments: names only — their content is not read
+    /** Present when the candidate supplied a repository link. */
+    repo?: RepoInput;
   };
 };
 
@@ -89,8 +100,25 @@ export type ScoreStage2AnswersResult = {
 
 // ─────────────────────────────────────────────────────────────
 
+/** Input for the live interview: decide whether one more probing question is warranted. */
+export type InterviewFollowUpInput = {
+  jobTitle: string;
+  questionText: string;
+  answerText: string;
+  /** Short excerpt of the candidate's Stage 1 write-up, for context. */
+  submissionSummary: string;
+};
+
+export type InterviewFollowUpResult = {
+  /** Null when the answer was thorough enough that no follow-up is needed. */
+  followUp: string | null;
+};
+
+// ─────────────────────────────────────────────────────────────
+
 /** Interface that any job-evaluation AI provider must satisfy. */
 export interface JobEvaluationAiProvider {
+  generateInterviewFollowUp(input: InterviewFollowUpInput): Promise<InterviewFollowUpResult>;
   scoreStage1(input: ScoreStage1Input): Promise<ScoreStage1Result>;
   generateStage2Questions(input: GenerateStage2QuestionsInput): Promise<GenerateStage2QuestionsResult>;
   scoreStage2Answers(input: ScoreStage2AnswersInput): Promise<ScoreStage2AnswersResult>;

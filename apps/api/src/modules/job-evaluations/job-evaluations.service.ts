@@ -5,6 +5,8 @@ import {
   enqueueStage2Generate,
   enqueueStage2Score
 } from '../../queue/queue';
+import { aiService } from '../ai/ai.service';
+import { logger } from '../../utils/logger';
 import { jobEvaluationsRepository } from './job-evaluations.repository';
 import type { LockAnswerBody } from './job-evaluations.validation';
 
@@ -102,6 +104,67 @@ export const jobEvaluationsService = {
     return { evaluation: serializeEvaluation(ev) };
   },
 
+  /** Candidate's own applications with the current state of each evaluation. */
+  listMyApplications: async (candidateUserId: string) => {
+    const apps = await prisma.jobApplication.findMany({
+      where: { candidateUserId, responseStatus: { not: 'NOT_STARTED' } },
+      orderBy: { updatedAt: 'desc' },
+      include: {
+        jobPosting: {
+          select: {
+            id: true,
+            title: true,
+            jobField: true,
+            companyUser: {
+              select: { username: true, companyProfile: { select: { companyName: true } } }
+            }
+          }
+        },
+        jobEvaluation: {
+          select: {
+            id: true,
+            stage1Status: true,
+            stage2Status: true,
+            stage1Score: true,
+            stage1MaxScore: true,
+            stage2Score: true,
+            stage2MaxScore: true,
+            finalScore: true
+          }
+        }
+      }
+    });
+
+    const num = (d: { toString(): string } | null) => (d === null ? null : Number(d));
+
+    return {
+      applications: apps.map((a) => ({
+        applicationId: a.id,
+        jobId: a.jobPosting.id,
+        jobTitle: a.jobPosting.title,
+        category: a.jobPosting.jobField,
+        organizationName:
+          a.jobPosting.companyUser.companyProfile?.companyName ??
+          a.jobPosting.companyUser.username ??
+          'Company',
+        responseStatus: a.responseStatus,
+        submittedAt: a.responseSubmittedAt?.toISOString() ?? null,
+        evaluation: a.jobEvaluation
+          ? {
+              id: a.jobEvaluation.id,
+              stage1Status: a.jobEvaluation.stage1Status,
+              stage2Status: a.jobEvaluation.stage2Status,
+              stage1Score: num(a.jobEvaluation.stage1Score),
+              stage1MaxScore: a.jobEvaluation.stage1MaxScore,
+              stage2Score: num(a.jobEvaluation.stage2Score),
+              stage2MaxScore: a.jobEvaluation.stage2MaxScore,
+              finalScore: num(a.jobEvaluation.finalScore)
+            }
+          : null
+      }))
+    };
+  },
+
   /**
    * Candidate starts the proctored Stage 2 session.
    * This is the point of no return — once started, closing = forfeit.
@@ -147,6 +210,43 @@ export const jobEvaluationsService = {
           }))
       }
     };
+  },
+
+  /**
+   * Live interview: ask the AI whether the candidate's spoken answer deserves one probing follow-up.
+   * Never blocks the interview: any AI failure simply means "no follow-up".
+   */
+  suggestFollowUp: async (
+    evaluationId: string,
+    questionId: string,
+    candidateUserId: string,
+    answerText: string
+  ): Promise<{ followUp: string | null }> => {
+    const ev = await jobEvaluationsRepository.findById(evaluationId);
+    if (!ev) throw new ApiError('Evaluation not found', 404, { code: 'NOT_FOUND' });
+    if (ev.jobApplication.candidate.id !== candidateUserId) {
+      throw new ApiError('Forbidden', 403, { code: 'FORBIDDEN' });
+    }
+    if (ev.stage2Status !== 'IN_PROGRESS') {
+      throw new ApiError('Stage 2 session is not in progress', 400, { code: 'STAGE2_NOT_ACTIVE' });
+    }
+    const question = ev.stage2Questions.find((q) => q.id === questionId);
+    if (!question) throw new ApiError('Question not found', 404, { code: 'NOT_FOUND' });
+    if (question.answer) return { followUp: null }; // already locked
+
+    try {
+      const provider = aiService.getJobEvalProvider();
+      const result = await provider.generateInterviewFollowUp({
+        jobTitle: ev.jobApplication.jobPosting.title,
+        questionText: question.questionText,
+        answerText,
+        submissionSummary: (ev.jobApplication.responseText ?? '').slice(0, 800)
+      });
+      return { followUp: result.followUp };
+    } catch (err) {
+      logger.warn({ err, evaluationId }, 'Follow-up generation failed; continuing without one');
+      return { followUp: null };
+    }
   },
 
   /**
@@ -449,6 +549,8 @@ export const jobEvaluationsService = {
         submittedAt: ev.jobApplication.responseSubmittedAt?.toISOString() ?? ev.jobApplication.createdAt.toISOString(),
         responseText: ev.jobApplication.responseText ?? null,
         repoUrl: ev.jobApplication.repoUrl ?? null,
+        /** What the Stage 1 evaluator actually read from the repo (files, API checks, read errors). */
+        repoEvidence: ev.repoEvidence ?? null,
 
         stage1Status: ev.stage1Status,
         stage1Score,

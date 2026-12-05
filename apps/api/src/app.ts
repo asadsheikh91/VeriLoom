@@ -21,7 +21,7 @@ export const createApp = () => {
   app.use(morgan('dev'));
   app.use(express.json({ limit: config.bodyLimit }));
 
-  app.use(clerkMiddleware());
+  if (!config.demoMode) app.use(clerkMiddleware());
 
   registerRoutes(app);
 

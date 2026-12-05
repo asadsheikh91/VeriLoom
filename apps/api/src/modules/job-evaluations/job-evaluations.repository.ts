@@ -1,7 +1,5 @@
 import { prisma } from '../../db/prisma';
 import type {
-  JobEvaluationStage1Status,
-  JobEvaluationStage2Status,
   Prisma
 } from '@prisma/client';
 
@@ -79,6 +77,9 @@ export const jobEvaluationsRepository = {
       where: { id },
       data: { stage1Status: 'PROCESSING' }
     }),
+
+  setRepoEvidence: (id: string, evidence: Prisma.InputJsonValue) =>
+    prisma.jobEvaluation.update({ where: { id }, data: { repoEvidence: evidence } }),
 
   setStage1Completed: (
     id: string,

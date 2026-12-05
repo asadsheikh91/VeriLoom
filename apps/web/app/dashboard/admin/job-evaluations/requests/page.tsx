@@ -114,8 +114,8 @@ export default function AdminRequestsDashboardPage() {
       <div className="mx-auto w-full max-w-4xl space-y-6">
         <header className="flex items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-[#1f2937]">Evaluation requests</h1>
-            <p className="mt-1 text-sm text-[#6b7280]">
+            <h1 className="text-2xl font-bold text-ink">Evaluation requests</h1>
+            <p className="mt-1 text-sm text-ink-3">
               Reschedule and re-evaluation requests submitted by candidates.
               {pendingCount > 0 && (
                 <span className="ml-2 inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">
@@ -128,7 +128,7 @@ export default function AdminRequestsDashboardPage() {
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#e5e7eb] bg-white px-4 py-2 text-sm font-semibold text-[#374151] shadow-sm hover:bg-[#f9fafb] disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2 text-sm font-semibold text-ink-2 shadow-sm hover:bg-paper-2 disabled:opacity-50"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden />
             Refresh
@@ -151,8 +151,8 @@ export default function AdminRequestsDashboardPage() {
               onClick={() => setFilter(tab.key)}
               className={`shrink-0 rounded-xl px-4 py-2 text-sm font-semibold transition ${
                 filter === tab.key
-                  ? 'bg-[#1f2937] text-white'
-                  : 'border border-[#e5e7eb] bg-white text-[#374151] hover:bg-[#f9fafb]'
+                  ? 'bg-ink text-white'
+                  : 'border border-line bg-white text-ink-2 hover:bg-paper-2'
               }`}
             >
               {tab.label}
@@ -161,7 +161,7 @@ export default function AdminRequestsDashboardPage() {
         </div>
 
         {loading && (
-          <p className="flex items-center gap-2 text-[#6b7280]">
+          <p className="flex items-center gap-2 text-ink-3">
             <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
             Loading…
           </p>
@@ -173,9 +173,9 @@ export default function AdminRequestsDashboardPage() {
         )}
 
         {!loading && visible.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-[#e5e7eb] bg-white p-10 text-center">
-            <RotateCcw className="mx-auto h-10 w-10 text-[#9ca3af]" aria-hidden />
-            <p className="mt-3 text-sm text-[#6b7280]">No requests matching this filter.</p>
+          <div className="rounded-2xl border border-dashed border-line bg-white p-10 text-center">
+            <RotateCcw className="mx-auto h-10 w-10 text-ink-4" aria-hidden />
+            <p className="mt-3 text-sm text-ink-3">No requests matching this filter.</p>
           </div>
         )}
 
@@ -187,8 +187,8 @@ export default function AdminRequestsDashboardPage() {
                   req.status === 'PENDING'
                     ? 'border-amber-200 bg-amber-50/60'
                     : req.status === 'APPROVED'
-                      ? 'border-[#d9f99d] bg-[#f7fee7]/60'
-                      : 'border-[#e5e7eb] bg-white'
+                      ? 'border-line bg-signal-wash/60'
+                      : 'border-line bg-white'
                 }`}
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -211,20 +211,20 @@ export default function AdminRequestsDashboardPage() {
                       <StatusBadge status={req.status} />
                     </div>
 
-                    <p className="font-semibold text-[#1f2937]">
+                    <p className="font-semibold text-ink">
                       {req.evaluation.candidateName}
-                      <span className="ml-1.5 text-sm font-normal text-[#6b7280]">
+                      <span className="ml-1.5 text-sm font-normal text-ink-3">
                         {req.evaluation.candidateEmail}
                       </span>
                     </p>
-                    <p className="text-sm text-[#6b7280]">
+                    <p className="text-sm text-ink-3">
                       {req.evaluation.organizationName} · {req.evaluation.jobTitle}
                     </p>
-                    <div className="mt-2 rounded-lg bg-white/80 px-3 py-2 text-sm text-[#374151]">
-                      <span className="font-medium text-[#6b7280]">Reason: </span>
+                    <div className="mt-2 rounded-lg bg-paper-2 px-3 py-2 text-sm text-ink-2">
+                      <span className="font-medium text-ink-3">Reason: </span>
                       {req.reason}
                     </div>
-                    <p className="text-xs text-[#9ca3af]">
+                    <p className="text-xs text-ink-4">
                       Submitted {formatDateTime(req.createdAt)}
                     </p>
                   </div>
@@ -234,7 +234,7 @@ export default function AdminRequestsDashboardPage() {
                       <button
                         type="button"
                         onClick={() => openModal(req, 'APPROVED')}
-                        className="flex items-center gap-1.5 rounded-xl bg-[#84cc16] px-4 py-2 text-xs font-semibold text-white hover:bg-[#65a30d]"
+                        className="flex items-center gap-1.5 rounded-xl bg-signal px-4 py-2 text-xs font-semibold text-ink hover:bg-signal-hover"
                       >
                         <CheckCircle className="h-3.5 w-3.5" aria-hidden />
                         Approve
@@ -258,12 +258,12 @@ export default function AdminRequestsDashboardPage() {
 
       {/* Resolve modal */}
       {modal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-[#e5e7eb] bg-white p-6 shadow-xl">
-            <h2 className="text-lg font-bold text-[#1f2937]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-line bg-white p-6 shadow-xl">
+            <h2 className="text-lg font-bold text-ink">
               {modal.action === 'APPROVED' ? 'Approve request' : 'Deny request'}
             </h2>
-            <p className="mt-1 text-sm text-[#6b7280]">
+            <p className="mt-1 text-sm text-ink-3">
               {modal.action === 'APPROVED'
                 ? modal.type === 'RESCHEDULE'
                   ? 'The candidate will receive a new Stage 2 window.'
@@ -272,14 +272,14 @@ export default function AdminRequestsDashboardPage() {
             </p>
 
             <div className="mt-4">
-              <label className="mb-1.5 block text-xs font-medium text-[#6b7280]">
+              <label htmlFor="admin-note" className="mb-1.5 block text-xs font-medium text-ink-3">
                 Admin note (optional)
               </label>
-              <textarea
+              <textarea id="admin-note"
                 rows={3}
                 value={modal.adminNote}
                 onChange={(e) => setModal((m) => m ? { ...m, adminNote: e.target.value } : null)}
-                className="w-full resize-none rounded-xl border border-[#e5e7eb] bg-[#f8fafc] px-3 py-2 text-sm outline-none focus:border-[#84cc16]"
+                className="w-full resize-none rounded-xl border border-line bg-paper-2 px-3 py-2 text-sm outline-none focus:border-line"
                 placeholder="Add a note for the candidate (optional)…"
               />
             </div>
@@ -287,7 +287,7 @@ export default function AdminRequestsDashboardPage() {
             {modalMsg && (
               <p
                 className={`mt-3 rounded-xl px-3 py-2 text-sm ${
-                  modalMsg.type === 'ok' ? 'bg-[#f7fee7] text-[#365314]' : 'bg-red-50 text-red-700'
+                  modalMsg.type === 'ok' ? 'bg-signal-wash text-moss' : 'bg-red-50 text-red-700'
                 }`}
               >
                 {modalMsg.text}
@@ -301,7 +301,7 @@ export default function AdminRequestsDashboardPage() {
                 onClick={() => void resolveRequest()}
                 className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold text-white disabled:opacity-50 ${
                   modal.action === 'APPROVED'
-                    ? 'bg-[#84cc16] hover:bg-[#65a30d]'
+                    ? 'bg-signal hover:bg-signal-hover'
                     : 'bg-red-600 hover:bg-red-700'
                 }`}
               >
@@ -318,7 +318,7 @@ export default function AdminRequestsDashboardPage() {
                 type="button"
                 onClick={() => setModal(null)}
                 disabled={modalBusy}
-                className="rounded-xl border border-[#e5e7eb] px-4 py-2.5 text-sm font-semibold text-[#374151] hover:bg-[#f9fafb] disabled:opacity-50"
+                className="rounded-xl border border-line px-4 py-2.5 text-sm font-semibold text-ink-2 hover:bg-paper-2 disabled:opacity-50"
               >
                 Cancel
               </button>

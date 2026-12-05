@@ -1,5 +1,0 @@
-# THIS FILE SHOULD BE DELETED. This project uses pnpm (see pnpm-workspace.yaml and pnpm-lock.yaml).
-# Running `yarn install` here will produce a different dependency tree than pnpm.
-# Delete this file and use `pnpm install` instead.
-#
-# To delete: git rm yarn.lock

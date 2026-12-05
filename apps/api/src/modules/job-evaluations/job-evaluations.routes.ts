@@ -4,10 +4,12 @@ import { asyncHandler } from '../../utils/async-handler';
 import { requireAuth } from '../../middleware/require-auth.middleware';
 import { requireRole } from '../../middleware/require-role.middleware';
 import {
+  listMyApplications,
   getMyEvaluation,
   startStage2,
   lockAnswer,
   completeStage2,
+  suggestFollowUp,
   forfeitStage2,
   appendProctoringEvent,
   submitRescheduleRequest,
@@ -28,6 +30,7 @@ import {
   applicationEvaluationParamsSchema,
   stage2QuestionParamsSchema,
   lockAnswerBodySchema,
+  followUpBodySchema,
   proctoringEventBodySchema,
   rescheduleRequestBodySchema,
   reEvaluationRequestBodySchema,
@@ -39,6 +42,14 @@ import {
 } from './job-evaluations.validation';
 
 export const registerJobEvaluationsRoutes = (app: Express) => {
+  // ─── Candidate: list own applications + evaluation progress ─
+  app.get(
+    '/api/job-applications/me',
+    requireAuth,
+    requireRole('INDIVIDUAL'),
+    asyncHandler(listMyApplications)
+  );
+
   // ─── Candidate: view own evaluation status ────────────────
   app.get(
     '/api/job-applications/:applicationId/evaluation',
@@ -63,6 +74,14 @@ export const registerJobEvaluationsRoutes = (app: Express) => {
     requireRole('INDIVIDUAL'),
     validateRequest({ params: stage2QuestionParamsSchema, body: lockAnswerBodySchema }),
     asyncHandler(lockAnswer)
+  );
+
+  app.post(
+    '/api/job-evaluations/:evaluationId/stage2/questions/:questionId/follow-up',
+    requireAuth,
+    requireRole('INDIVIDUAL'),
+    validateRequest({ params: stage2QuestionParamsSchema, body: followUpBodySchema }),
+    asyncHandler(suggestFollowUp)
   );
 
   app.post(

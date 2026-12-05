@@ -106,9 +106,9 @@ export default function CompanyProfileDashboard() {
         <form onSubmit={(e) => void saveProfile(e)} className="mt-6 space-y-5">
           {/* Locked: Company name */}
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-fg">
+            <p className="mb-1.5 block text-sm font-medium text-fg">
               Company name
-            </label>
+            </p>
             <div className="flex items-center gap-2 rounded-xl border border-border bg-muted-bg px-3 py-2.5 text-sm text-fg-muted">
               <Lock className="h-3.5 w-3.5 shrink-0 text-fg-muted/60" aria-hidden />
               <span>{companyName || '—'}</span>

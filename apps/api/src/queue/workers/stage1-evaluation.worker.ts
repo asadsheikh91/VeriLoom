@@ -1,33 +1,38 @@
 import type PgBoss from 'pg-boss';
 import { prisma } from '../../db/prisma';
+import { config } from '../../config';
+import type { RepoInput } from '../../modules/ai/job-evaluation.types';
+import {
+  checkApiUsage,
+  findApiHosts,
+  readGithubRepo,
+  toEvidence
+} from '../../modules/repo/github-repo.reader';
 import { aiService } from '../../modules/ai/ai.service';
 import { jobEvaluationsRepository } from '../../modules/job-evaluations/job-evaluations.repository';
 import { logger } from '../../utils/logger';
 import {
   JOB_NAMES,
+  deadLetterQueue,
   type Stage1EvaluatePayload,
   enqueueStage2Generate
 } from '../queue';
 
-const MAX_AUTO_APPROVE_THRESHOLD = 3; // review first 3 candidates manually per job posting
-
 export const registerStage1Worker = (boss: PgBoss): void => {
   void boss.work<Stage1EvaluatePayload>(
     JOB_NAMES.STAGE1_EVALUATE,
-    { teamSize: 5, teamConcurrency: 5 },
-    async (job) => {
+    { pollingIntervalSeconds: 2 },
+    async ([job]) => {
+      if (!job) return;
       const { jobApplicationId } = job.data;
       const log = logger.child({ jobApplicationId, pgBossJobId: job.id });
 
       log.info('Stage 1 evaluation started');
 
-      // ── 1. Load evaluation record ──────────────────────────
-      let evaluation = await jobEvaluationsRepository.findByApplicationId(jobApplicationId);
-
-      if (!evaluation) {
-        // Create one if it doesn't exist yet (defensive)
-        evaluation = await jobEvaluationsRepository.createForApplication(jobApplicationId);
-      }
+      // ── 1. Load evaluation record (create one defensively if missing) ──
+      const evaluation =
+        (await jobEvaluationsRepository.findByApplicationId(jobApplicationId)) ??
+        (await jobEvaluationsRepository.createForApplication(jobApplicationId));
 
       if (evaluation.stage1Status === 'COMPLETED') {
         log.info('Stage 1 already completed — skipping');
@@ -62,6 +67,30 @@ export const registerStage1Worker = (boss: PgBoss): void => {
         return;
       }
 
+      // ── 3b. Read the candidate's repository (never fatal: an unreadable repo is scored from the write-up) ──
+      let repo: RepoInput | undefined;
+      if (application.repoUrl) {
+        const hosts = findApiHosts(jobPosting.instructions);
+        try {
+          const snapshot = await readGithubRepo(application.repoUrl, { token: config.github.token });
+          const apiChecks = checkApiUsage(snapshot.files, hosts);
+          repo = { snapshot, apiChecks, error: null };
+          await jobEvaluationsRepository.setRepoEvidence(
+            evaluation.id,
+            toEvidence(application.repoUrl, snapshot, apiChecks, null)
+          );
+          log.info({ files: snapshot.files.length, branch: snapshot.branch }, 'Repository read');
+        } catch (err) {
+          const message = err instanceof Error ? err.message : 'Unknown error';
+          repo = { snapshot: null, apiChecks: [], error: message };
+          await jobEvaluationsRepository.setRepoEvidence(
+            evaluation.id,
+            toEvidence(application.repoUrl, null, [], message)
+          );
+          log.warn({ reason: message }, 'Repository could not be read');
+        }
+      }
+
       // ── 4. Call AI for Stage 1 scoring ────────────────────
       try {
         const provider = aiService.getJobEvalProvider();
@@ -79,7 +108,8 @@ export const registerStage1Worker = (boss: PgBoss): void => {
           submission: {
             responseText: application.responseText,
             repoUrl: application.repoUrl,
-            fileNames: application.responseFiles.map((f) => f.fileName)
+            fileNames: application.responseFiles.map((f) => f.fileName),
+            repo
           }
         });
 
@@ -118,22 +148,22 @@ export const registerStage1Worker = (boss: PgBoss): void => {
     }
   );
 
-  // Handle exhausted jobs (all retries failed)
-  void boss.onComplete(JOB_NAMES.STAGE1_EVALUATE, async (job) => {
-    if (job.data.state === 'failed') {
-      const payload = job.data.request?.data as Stage1EvaluatePayload | undefined;
-      if (!payload?.jobApplicationId) return;
+  // Jobs that exhausted every retry arrive on the dead-letter queue.
+  void boss.work<Stage1EvaluatePayload>(
+    deadLetterQueue(JOB_NAMES.STAGE1_EVALUATE),
+    { pollingIntervalSeconds: 5 },
+    async ([job]) => {
+      const jobApplicationId = job?.data.jobApplicationId;
+      if (!jobApplicationId) return;
 
-      const evaluation = await jobEvaluationsRepository.findByApplicationId(
-        payload.jobApplicationId
-      );
+      const evaluation = await jobEvaluationsRepository.findByApplicationId(jobApplicationId);
       if (evaluation && evaluation.stage1Status !== 'COMPLETED') {
         await jobEvaluationsRepository.setStage1Failed(evaluation.id);
         logger.warn(
-          { jobApplicationId: payload.jobApplicationId },
+          { jobApplicationId },
           'Stage 1 evaluation failed after all retries — admin action required'
         );
       }
     }
-  });
+  );
 };

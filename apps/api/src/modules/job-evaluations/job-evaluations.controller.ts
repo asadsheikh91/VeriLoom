@@ -13,6 +13,11 @@ import type {
 
 // ─── Candidate ───────────────────────────────────────────────
 
+export const listMyApplications = async (req: Request, res: Response): Promise<void> => {
+  const candidateUserId = requireLocalUserId(req);
+  ok(res, await jobEvaluationsService.listMyApplications(candidateUserId));
+};
+
 export const getMyEvaluation = async (req: Request, res: Response): Promise<void> => {
   const candidateUserId = requireLocalUserId(req);
   const { applicationId } = req.validated?.params ?? req.params;
@@ -51,6 +56,19 @@ export const forfeitStage2 = async (req: Request, res: Response): Promise<void> 
   const candidateUserId = requireLocalUserId(req);
   const { evaluationId } = req.validated?.params ?? req.params;
   const result = await jobEvaluationsService.forfeitStage2(evaluationId as string, candidateUserId);
+  ok(res, result);
+};
+
+export const suggestFollowUp = async (req: Request, res: Response): Promise<void> => {
+  const candidateUserId = requireLocalUserId(req);
+  const { evaluationId, questionId } = req.validated?.params ?? req.params;
+  const body = (req.validated?.body ?? req.body) as { answerText: string };
+  const result = await jobEvaluationsService.suggestFollowUp(
+    evaluationId as string,
+    questionId as string,
+    candidateUserId,
+    body.answerText
+  );
   ok(res, result);
 };
 

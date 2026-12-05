@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: veriloom_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: veriloom
+      POSTGRES_PASSWORD: veriloom
+      POSTGRES_DB: veriloom
+    ports:
+      - '5433:5432'
+    volumes:
+      - veriloom_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U veriloom -d veriloom']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  veriloom_pgdata:

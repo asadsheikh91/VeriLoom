@@ -4,39 +4,40 @@
 
 @layer base {
   :root {
-    --surface: #f8fcef;
+    --surface: #f5f6f4;
     --elevated: #ffffff;
-    --muted-bg: #f4fbdf;
-    --soft-bg: #fbfef4;
-    --fg: #1a1a1a;
-    --fg-muted: #4b5563;
-    --fg-subtle: #6b7280;
-    --fg-nav: #26311e;
-    --fg-pill: #4a5d2d;
-    --fg-banner: #3e4a2e;
-    --border: #e5e7eb;
-    --border-strong: #dce6bb;
-    --border-soft: #ecf0df;
-    --border-tint: #eef2e4;
-    --border-badge: #dde8b5;
-    --brand: #7ac943;
-    --brand-hover: #5fa52e;
-    --brand-fg: #ffffff;
-    --brand-soft: #ecf8d0;
-    --brand-softer: #f2fadb;
-    --brand-muted: #6daf30;
-    --brand-ink: #426922;
-    --brand-chip-bg: #f6fde7;
-    --brand-icon: #6aa936;
-    --brand-icon-2: #6caa32;
-    --brand-check: #70b734;
-    --brand-label: #618d2a;
-    --brand-pill-text: #5b7e2f;
-    --logo-bg: #1a1a1a;
-    --logo-fg: #c7f36b;
-    --danger: #dc2626;
-    --progress: #a3e635;
-    --ring: #7ac943;
+    --muted-bg: #eceeea;
+    --soft-bg: #fafbf9;
+    --fg: #12150d;
+    --fg-muted: #3b4236;
+    --fg-subtle: #6b7266;
+    --fg-nav: #12150d;
+    --fg-pill: #3f6b12;
+    --fg-banner: #3b4236;
+    --border: #e4e7e1;
+    --border-strong: #cdd2c8;
+    --border-soft: #eceeea;
+    --border-tint: #eceeea;
+    --border-badge: #d9ded2;
+    --brand: #c6f135;
+    --brand-hover: #b6e321;
+    --brand-fg: #12150d;
+    --brand-soft: #f2fadb;
+    --brand-softer: #f8fcec;
+    --brand-muted: #5a8a1e;
+    --brand-ink: #3f6b12;
+    --brand-chip-bg: #f2fadb;
+    --brand-icon: #3f6b12;
+    --brand-icon-2: #3f6b12;
+    --brand-check: #3f6b12;
+    --brand-label: #3f6b12;
+    --brand-pill-text: #3f6b12;
+    --logo-bg: #12150d;
+    --logo-fg: #c6f135;
+    --danger: #b42318;
+    --progress: #a5d41e;
+    --ring: #12150d;
+    --signal: #c6f135;
   }
 
   .dark {
@@ -44,8 +45,8 @@
     --elevated: #141a12;
     --muted-bg: #1a2218;
     --soft-bg: #161c14;
-    --fg: #f3f4f1;
-    --fg-muted: #a3ada0;
+    --fg: #f3f5e8;
+    --fg-muted: #b3bca5;
     --fg-subtle: #8a9388;
     --fg-nav: #d4dccf;
     --fg-pill: #c8d9b8;
@@ -55,24 +56,24 @@
     --border-soft: #2a3328;
     --border-tint: #2f3a2c;
     --border-badge: #3d4a38;
-    --brand: #8fd955;
-    --brand-hover: #7ac943;
-    --brand-fg: #0c0f0a;
+    --brand: #c6f135;
+    --brand-hover: #b6e321;
+    --brand-fg: #12150d;
     --brand-soft: #1f2e18;
     --brand-softer: #1a2615;
     --brand-muted: #9fe060;
     --brand-ink: #c8e8a8;
     --brand-chip-bg: #1f2e18;
-    --brand-icon: #8fd955;
-    --brand-icon-2: #8fd955;
-    --brand-check: #8fd955;
+    --brand-icon: #c6f135;
+    --brand-icon-2: #c6f135;
+    --brand-check: #c6f135;
     --brand-label: #b8e890;
     --brand-pill-text: #c8e8a8;
     --logo-bg: #0a0d08;
-    --logo-fg: #d4f87a;
+    --logo-fg: #c6f135;
     --danger: #f87171;
-    --progress: #a3e635;
-    --ring: #8fd955;
+    --progress: #c6f135;
+    --ring: #c6f135;
   }
 
   html {
@@ -80,12 +81,19 @@
   }
 
   body {
-    @apply min-h-screen bg-surface text-fg;
+    @apply min-h-screen bg-surface font-sans text-fg;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
 
   ::selection {
-    background-color: var(--brand-soft);
-    color: var(--fg);
+    background-color: #c6f135;
+    color: #12150d;
   }
 
   :focus-visible {
@@ -93,40 +101,79 @@
   }
 }
 
-/* Marketing hero: gradient tuned per color mode */
-.veriloom-hero-bg {
-  background: radial-gradient(
-    circle at top,
-    #e8f9b9 0%,
-    #c7f36b 42%,
-    #eef9c9 78%,
-    #f8fcef 100%
-  );
-}
-
-.dark .veriloom-hero-bg {
-  background: radial-gradient(
-    circle at top,
-    #1f2a18 0%,
-    #151c12 45%,
-    #0c0f0a 100%
-  );
-}
-
-.veriloom-cta-banner {
-  background: radial-gradient(circle at top, #f4fbdd 0%, #e8f9b9 45%, #d9f18f 100%);
-}
-
-.dark .veriloom-cta-banner {
-  background: radial-gradient(circle at top, #1a2218 0%, #142018 45%, #0f1810 100%);
-}
-
 @layer components {
+  /* Headings: UI sans, semibold, tight. (The serif lives only in the logo wordmark.) */
+  .font-display {
+    font-weight: 600;
+    letter-spacing: -0.03em;
+  }
+
+  /* Small muted label above a heading. Plain sans, sentence case. */
+  .eyebrow {
+    @apply text-[13px] font-medium text-ink-3;
+  }
+
+  /* Lime highlighter behind the <em> words of a headline. */
+  .heading-em em {
+    font-style: normal;
+    background-image: linear-gradient(transparent 62%, #c6f135 62%, #c6f135 92%, transparent 92%);
+    padding: 0 0.06em;
+    margin: 0 -0.06em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  .card {
+    @apply rounded-2xl border border-line bg-white shadow-sm;
+  }
+  .panel {
+    @apply rounded-xl border border-line bg-white;
+  }
+  .panel-ink {
+    @apply rounded-2xl bg-ink text-white;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-signal text-ink shadow-brand hover:bg-signal-hover;
+  }
+  .btn-ink {
+    @apply btn bg-ink text-white hover:bg-ink-2;
+  }
+  .btn-ghost {
+    @apply btn border border-line bg-white text-ink shadow-sm hover:bg-paper-3;
+  }
+
   .input-skill {
-    @apply mt-1 w-full rounded-xl border border-border bg-elevated px-3 py-2 text-sm text-fg shadow-sm transition-colors placeholder:text-fg-subtle focus:border-brand focus:ring-2 focus:ring-brand;
+    @apply mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink transition-colors placeholder:text-ink-4 focus:border-ink focus:outline-none focus:ring-2 focus:ring-signal;
   }
 
   .label-skill {
-    @apply block text-sm font-medium text-fg-muted;
+    @apply block text-[13px] font-medium text-ink-2;
   }
+
+  .ledger > * + * {
+    @apply border-t border-line;
+  }
+}
+
+/* Legacy helpers kept so unmigrated screens don't break. */
+.veriloom-hero-bg {
+  background: #f5f6f4;
+}
+.dark .veriloom-hero-bg {
+  background: #12150d;
+}
+.veriloom-cta-banner {
+  background: #12150d;
+}
+
+/* Hide scrollbars on horizontally scrolling strips. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

@@ -17,3 +17,14 @@ apps/api/uploads/
 packages/shared-validation/src/**/*.js
 packages/shared-types/src/**/*.js
 packages/shared-config/src/**/*.js
+
+# Local speech service
+services/speech/voices/
+services/speech/__pycache__/
+*.pyc
+
+# local demo videos and post drafts
+demo-video/
+
+*.tsbuildinfo
+.claude/

@@ -15,8 +15,12 @@ export const stage2QuestionParamsSchema = z.object({
 
 export const lockAnswerBodySchema = z.object({
   answerText: z.string().max(50_000).nullable().optional(),
-  skipped: z.boolean(),
-  timeSpentSeconds: z.number().int().min(0).max(3600)
+  skipped: z.boolean().default(false),
+  timeSpentSeconds: z.number().int().min(0).max(3600).default(0)
+});
+
+export const followUpBodySchema = z.object({
+  answerText: z.string().min(1).max(20_000)
 });
 
 export const proctoringEventBodySchema = z.object({

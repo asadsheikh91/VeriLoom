@@ -44,7 +44,41 @@ packages/
 
 ---
 
-## Quick start (local)
+## Run the demo (no Clerk account needed)
+
+Demo mode skips Clerk and signs you in as a seeded Candidate, Company or Admin, so you can see the whole product in a few minutes.
+
+**Prerequisites:** Node.js ≥ 18, pnpm, Docker, and an [OpenRouter](https://openrouter.ai) API key (any Claude model works).
+
+```bash
+cp .env.example .env     # then set DEMO_MODE=true, NEXT_PUBLIC_DEMO_MODE=true and OPENROUTER_API_KEY
+pnpm install
+pnpm db:setup            # starts Postgres in Docker, applies migrations, seeds personas + 10 challenges
+pnpm dev                 # API on :4000, web on :3000
+```
+
+Open http://localhost:3000 and pick a role. Without an AI key everything renders, but submissions are not scored.
+
+### What the AI does
+
+1. **Stage 1 reads the code.** When a candidate submits a GitHub repo, the evaluator reads the README, manifests, source and tests (capped, read-only, GitHub URLs only), checks the code actually calls the API named in the brief, and scores against the company rubric. A claim the code does not support, such as "full Jest suite" with no test files, loses marks.
+2. **Stage 2 is an interview about their own code.** Questions are generated from the submission and its Stage 1 findings, then asked by voice. After each answer the interviewer decides whether to ask one probing follow-up. Tab switches, copy/paste and focus loss are logged and shown to the company next to the score.
+
+### Voice interview (optional, fully local)
+
+Speech-to-text (faster-whisper) and text-to-speech (Piper) run on your machine, so no audio leaves it. Without the service the interview falls back to typing.
+
+```bash
+pnpm speech:setup        # one-time: creates a venv outside the repo and installs dependencies
+pnpm speech              # starts the speech service on 127.0.0.1:8765
+pnpm speech:test         # Piper speaks, Whisper transcribes it back, prints accuracy and speed
+```
+
+See [`services/speech/README.md`](services/speech/README.md) for the Piper voice file and GPU notes.
+
+---
+
+## Quick start (local, with Clerk)
 
 **Prerequisites:** Node.js **≥ 18**, **pnpm**, **PostgreSQL**, a **Clerk** application (keys for web and API).
 

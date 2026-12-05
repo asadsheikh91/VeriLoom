@@ -12,10 +12,20 @@ const baseEnvSchema = z.object({
   PORT: z.coerce.number().int().positive().optional(),
   PORT_API: z.coerce.number().int().positive().optional(),
   DATABASE_URL: z.string().min(1),
-  CLERK_SECRET_KEY: z.string().min(1),
+  /** Required unless DEMO_MODE=true. */
+  CLERK_SECRET_KEY: z.string().min(1).optional(),
   CLERK_PUBLISHABLE_KEY: z.string().min(1).optional(),
+  /** Bypasses Clerk with seeded personas. Refused in production. */
+  DEMO_MODE: z.enum(['true', 'false']).default('false'),
+  /** Skip the admin review gate for generated Stage 2 questions (demo convenience). */
+  STAGE2_AUTO_APPROVE: z.enum(['true', 'false']).default('false'),
   CORS_ORIGIN: z.string().min(1).optional(),
-  AI_PROVIDER: z.enum(['openai', 'claude']).optional(),
+  AI_PROVIDER: z.enum(['openai', 'claude', 'openrouter']).optional(),
+  OPENROUTER_API_KEY: z.string().min(1).optional(),
+  OPENROUTER_MODEL: z.string().min(1).optional(),
+  OPENROUTER_BASE_URL: z.string().url().optional(),
+  /** Optional: raises GitHub's anonymous rate limit (60/h) when reading candidate repositories. */
+  GITHUB_TOKEN: z.string().min(1).optional(),
   OPENAI_API_KEY: z.string().min(1).optional(),
   OPENAI_MODEL: z.string().min(1).optional(),
   ANTHROPIC_API_KEY: z.string().min(1).optional(),
@@ -28,6 +38,27 @@ const baseEnvSchema = z.object({
   R2_BUCKET_NAME: z.string().min(1).optional(),
   LOCAL_UPLOAD_DIR: z.string().min(1).optional()
 }).superRefine((raw, ctx) => {
+  if (raw.DEMO_MODE === 'true' && raw.NODE_ENV === 'production') {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['DEMO_MODE'],
+      message: 'DEMO_MODE must not be enabled when NODE_ENV=production'
+    });
+  }
+  if (raw.DEMO_MODE !== 'true' && !raw.CLERK_SECRET_KEY) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['CLERK_SECRET_KEY'],
+      message: 'CLERK_SECRET_KEY is required unless DEMO_MODE=true'
+    });
+  }
+  if (raw.AI_PROVIDER === 'openrouter' && !raw.OPENROUTER_API_KEY) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['OPENROUTER_API_KEY'],
+      message: 'OPENROUTER_API_KEY is required when AI_PROVIDER=openrouter'
+    });
+  }
   if (raw.AI_PROVIDER === 'openai' && !raw.OPENAI_API_KEY) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
@@ -57,13 +88,17 @@ const baseEnvSchema = z.object({
   }
 }).transform((raw) => ({
   ...raw,
+  DEMO_MODE: raw.DEMO_MODE === 'true',
+  STAGE2_AUTO_APPROVE: raw.STAGE2_AUTO_APPROVE === 'true',
   PORT: raw.PORT ?? raw.PORT_API ?? 4000
 }));
 
 export type Env = z.infer<typeof baseEnvSchema>;
 
 export const parseEnv = (input: NodeJS.ProcessEnv): Env => {
-  const parsed = baseEnvSchema.safeParse(input);
+  // `KEY=` in a .env file means "unset", not "empty string".
+  const cleaned = Object.fromEntries(Object.entries(input).filter(([, v]) => v !== ''));
+  const parsed = baseEnvSchema.safeParse(cleaned);
   if (!parsed.success) {
     throw parsed.error;
   }

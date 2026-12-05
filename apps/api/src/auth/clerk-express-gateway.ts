@@ -1,5 +1,6 @@
 import type { Request } from 'express';
 import { getAuth, clerkClient } from '@clerk/express';
+import { config } from '../config';
 
 /**
  * All Clerk SDK usage for the API is confined to this module.
@@ -71,6 +72,8 @@ const provisioningHintsFromSessionClaims = (
  * Single entry point for Express request auth: verified session + Clerk user id + optional claim hints.
  */
 export function readClerkAccessContext(req: Request): ClerkAccessContext | null {
+  if (config.demoMode) return readDemoAccessContext(req);
+
   const auth = getAuth(req);
   const clerkUserId = auth.userId ?? null;
 
@@ -88,10 +91,28 @@ export function readClerkAccessContext(req: Request): ClerkAccessContext | null 
   };
 }
 
+const DEMO_TOKEN = /^Bearer demo:([a-z0-9_-]{1,40})$/i;
+
+/**
+ * DEMO_MODE only (env refuses it in production): `Authorization: Bearer demo:<persona>` maps to the
+ * seeded user whose clerkUserId is `demo_<persona>`. Everything downstream (roles, profiles, guards)
+ * still runs against the database exactly as it does with real Clerk sessions.
+ */
+function readDemoAccessContext(req: Request): ClerkAccessContext | null {
+  const match = DEMO_TOKEN.exec(req.headers.authorization ?? '');
+  if (!match) return null;
+  return {
+    clerkUserId: `demo_${match[1].toLowerCase()}`,
+    provisioningEmail: null,
+    provisioningDisplayName: null
+  };
+}
+
 /**
  * Delete the user's account in Clerk (moderation). DB row must be removed separately.
  */
 export async function deleteClerkUserAccount(clerkUserId: string): Promise<void> {
+  if (config.demoMode) return; // demo users do not exist in Clerk
   await clerkClient.users.deleteUser(clerkUserId);
 }
 

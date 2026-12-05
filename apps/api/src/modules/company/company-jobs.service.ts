@@ -147,7 +147,7 @@ function mergeActivity(
       kind: 'job_created',
       at: jp.createdAt.toISOString(),
       title: jp.title,
-      detail: jp.track.title,
+      detail: jp.track?.title ?? null,
       refId: jp.id
     });
   }
@@ -287,7 +287,7 @@ export const companyJobsService = {
       }>;
     }
   ) => {
-    let resolvedTrackId = input.trackId;
+    const resolvedTrackId = input.trackId;
     if (resolvedTrackId) {
       const track = await tracksRepository.findById(resolvedTrackId);
       if (!track) throw new ApiError('Skill track not found', 404, { code: 'TRACK_NOT_FOUND' });

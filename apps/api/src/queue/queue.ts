@@ -3,11 +3,15 @@ import { logger } from '../utils/logger';
 
 let boss: PgBoss | null = null;
 
+// pg-boss v10 queue names allow letters, digits, `_`, `-`, `.` (no colons).
 export const JOB_NAMES = {
-  STAGE1_EVALUATE: 'job-evaluation:stage1',
-  STAGE2_GENERATE: 'job-evaluation:stage2-generate',
-  STAGE2_SCORE:    'job-evaluation:stage2-score'
+  STAGE1_EVALUATE: 'job-evaluation-stage1',
+  STAGE2_GENERATE: 'job-evaluation-stage2-generate',
+  STAGE2_SCORE:    'job-evaluation-stage2-score'
 } as const;
+
+/** Jobs land here once every retry is exhausted (pg-boss v10 replaced `onComplete` with dead-letter queues). */
+export const deadLetterQueue = (name: string): string => `${name}-dead`;
 
 export type Stage1EvaluatePayload  = { jobApplicationId: string };
 export type Stage2GeneratePayload  = { jobEvaluationId: string };
@@ -37,6 +41,19 @@ export const initQueue = async (connectionString: string): Promise<PgBoss> => {
   });
 
   await boss.start();
+
+  // v10 requires queues to exist before send()/work(). createQueue is a no-op if it already exists.
+  for (const name of Object.values(JOB_NAMES)) {
+    await boss.createQueue(deadLetterQueue(name));
+    await boss.createQueue(name, {
+      name,
+      deadLetter: deadLetterQueue(name),
+      retryLimit: 5,
+      retryDelay: 10,
+      retryBackoff: true
+    });
+  }
+
   logger.info('Queue (pg-boss) started');
   return boss;
 };
@@ -61,9 +78,9 @@ export const enqueueStage1Evaluation = async (
   const q = getQueue();
   await q.send(JOB_NAMES.STAGE1_EVALUATE, { jobApplicationId } satisfies Stage1EvaluatePayload, {
     retryLimit: 5,
-    retryDelay: 30,  // seconds between retries (exponential backoff applied by pg-boss)
+    retryDelay: 10,  // seconds between retries (exponential backoff applied by pg-boss)
     retryBackoff: true,
-    expireInHours: 24
+    expireInHours: 2
   });
 };
 
@@ -79,7 +96,7 @@ export const enqueueStage2Generate = async (
     retryLimit: 5,
     retryDelay: 30,
     retryBackoff: true,
-    expireInHours: 24
+    expireInHours: 2
   });
 };
 

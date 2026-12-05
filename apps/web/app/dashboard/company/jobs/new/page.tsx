@@ -173,7 +173,7 @@ export default function PostNewJobPage() {
       <div className="mx-auto w-full max-w-3xl space-y-6">
         <Link
           href="/dashboard/company"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-[#6b7280] hover:text-[#84cc16]"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-ink-3 hover:text-moss-2"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden />
           Back to dashboard
@@ -191,17 +191,17 @@ export default function PostNewJobPage() {
                 <span
                   className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
                     step === n
-                      ? 'bg-[#84cc16] text-white'
+                      ? 'bg-signal text-ink'
                       : step > n
-                      ? 'bg-[#d9f99d] text-[#365314]'
-                      : 'bg-[#f3f4f6] text-[#9ca3af]'
+                      ? 'bg-signal-wash text-moss'
+                      : 'bg-paper-3 text-ink-4'
                   }`}
                 >
                   {n}
                 </span>
                 <span
                   className={`text-sm font-semibold ${
-                    step === n ? 'text-[#1f2937]' : 'text-[#9ca3af]'
+                    step === n ? 'text-ink' : 'text-ink-4'
                   }`}
                 >
                   {label}
@@ -213,16 +213,16 @@ export default function PostNewJobPage() {
 
         {/* ── STEP 1: Job details ─────────────────────────────────── */}
         {step === 1 && (
-          <div className="rounded-2xl border border-[#e5e7eb] bg-white p-6 shadow-sm sm:p-8">
-            <h1 className="text-2xl font-bold text-[#1f2937]">Job details</h1>
-            <p className="mt-2 text-sm text-[#6b7280]">
-              Define the role. In the next step you'll set the assessment rubric — what candidates must deliver
+          <div className="rounded-2xl border border-line bg-white p-6 shadow-sm sm:p-8">
+            <h1 className="text-2xl font-bold text-ink">Job details</h1>
+            <p className="mt-2 text-sm text-ink-3">
+              Define the role. In the next step you&apos;ll set the assessment rubric — what candidates must deliver
               and how AI will score their work.
             </p>
 
             <form onSubmit={goToStep2} className="mt-8 space-y-5">
               <div>
-                <label htmlFor="title" className="mb-1.5 block text-sm font-medium text-[#1f2937]">
+                <label htmlFor="title" className="mb-1.5 block text-sm font-medium text-ink">
                   Job title <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -230,29 +230,29 @@ export default function PostNewJobPage() {
                   required
                   value={jobTitle}
                   onChange={(e) => setJobTitle(e.target.value)}
-                  className="w-full rounded-2xl border border-[#e5e7eb] bg-[#f8fafc] px-4 py-3 text-[15px] outline-none focus:border-[#84cc16] focus:ring-2 focus:ring-[#84cc16]/25"
+                  className="w-full rounded-2xl border border-line bg-paper-2 px-4 py-3 text-[15px] outline-none focus:border-line focus:ring-2 focus:ring-signal/25"
                   placeholder="Senior Full-stack Engineer"
                 />
               </div>
 
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="location" className="mb-1.5 block text-sm font-medium text-[#1f2937]">Location</label>
+                  <label htmlFor="location" className="mb-1.5 block text-sm font-medium text-ink">Location</label>
                   <input
                     id="location"
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
-                    className="w-full rounded-2xl border border-[#e5e7eb] bg-[#f8fafc] px-4 py-3 text-[15px] outline-none focus:border-[#84cc16] focus:ring-2 focus:ring-[#84cc16]/25"
+                    className="w-full rounded-2xl border border-line bg-paper-2 px-4 py-3 text-[15px] outline-none focus:border-line focus:ring-2 focus:ring-signal/25"
                     placeholder="New York / Remote"
                   />
                 </div>
                 <div>
-                  <label htmlFor="jobField" className="mb-1.5 block text-sm font-medium text-[#1f2937]">Field / niche</label>
+                  <label htmlFor="jobField" className="mb-1.5 block text-sm font-medium text-ink">Field / niche</label>
                   <input
                     id="jobField"
                     value={jobField}
                     onChange={(e) => setJobField(e.target.value)}
-                    className="w-full rounded-2xl border border-[#e5e7eb] bg-[#f8fafc] px-4 py-3 text-[15px] outline-none focus:border-[#84cc16] focus:ring-2 focus:ring-[#84cc16]/25"
+                    className="w-full rounded-2xl border border-line bg-paper-2 px-4 py-3 text-[15px] outline-none focus:border-line focus:ring-2 focus:ring-signal/25"
                     placeholder="React, Python, Digital Marketing…"
                   />
                 </div>
@@ -260,7 +260,7 @@ export default function PostNewJobPage() {
 
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="emp" className="mb-1.5 block text-sm font-medium text-[#1f2937]">
+                  <label htmlFor="emp" className="mb-1.5 block text-sm font-medium text-ink">
                     Employment type <span className="text-red-500">*</span>
                   </label>
                   <select
@@ -268,13 +268,13 @@ export default function PostNewJobPage() {
                     required
                     value={employmentType}
                     onChange={(e) => setEmploymentType(e.target.value as typeof employmentType)}
-                    className="w-full rounded-2xl border border-[#e5e7eb] bg-[#f8fafc] px-4 py-3 text-[15px] outline-none focus:border-[#84cc16] focus:ring-2 focus:ring-[#84cc16]/25"
+                    className="w-full rounded-2xl border border-line bg-paper-2 px-4 py-3 text-[15px] outline-none focus:border-line focus:ring-2 focus:ring-signal/25"
                   >
                     {EMPLOYMENT.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="arr" className="mb-1.5 block text-sm font-medium text-[#1f2937]">
+                  <label htmlFor="arr" className="mb-1.5 block text-sm font-medium text-ink">
                     Work arrangement <span className="text-red-500">*</span>
                   </label>
                   <select
@@ -282,7 +282,7 @@ export default function PostNewJobPage() {
                     required
                     value={workArrangement}
                     onChange={(e) => setWorkArrangement(e.target.value as typeof workArrangement)}
-                    className="w-full rounded-2xl border border-[#e5e7eb] bg-[#f8fafc] px-4 py-3 text-[15px] outline-none focus:border-[#84cc16] focus:ring-2 focus:ring-[#84cc16]/25"
+                    className="w-full rounded-2xl border border-line bg-paper-2 px-4 py-3 text-[15px] outline-none focus:border-line focus:ring-2 focus:ring-signal/25"
                   >
                     {ARRANGEMENTS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                   </select>
@@ -290,7 +290,7 @@ export default function PostNewJobPage() {
               </div>
 
               <div>
-                <label htmlFor="due" className="mb-1.5 block text-sm font-medium text-[#1f2937]">
+                <label htmlFor="due" className="mb-1.5 block text-sm font-medium text-ink">
                   Submission deadline <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -299,13 +299,13 @@ export default function PostNewJobPage() {
                   required
                   value={dueLocal}
                   onChange={(e) => setDueLocal(e.target.value)}
-                  className="w-full rounded-2xl border border-[#e5e7eb] bg-[#f8fafc] px-4 py-3 text-[15px] outline-none focus:border-[#84cc16] focus:ring-2 focus:ring-[#84cc16]/25"
+                  className="w-full rounded-2xl border border-line bg-paper-2 px-4 py-3 text-[15px] outline-none focus:border-line focus:ring-2 focus:ring-signal/25"
                 />
-                <p className="mt-1 text-xs text-[#6b7280]">Job expires automatically at this time.</p>
+                <p className="mt-1 text-xs text-ink-3">Job expires automatically at this time.</p>
               </div>
 
               <div>
-                <label htmlFor="desc" className="mb-1.5 block text-sm font-medium text-[#1f2937]">
+                <label htmlFor="desc" className="mb-1.5 block text-sm font-medium text-ink">
                   Role description <span className="text-red-500">*</span>
                 </label>
                 <textarea
@@ -314,13 +314,13 @@ export default function PostNewJobPage() {
                   rows={5}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full resize-y rounded-2xl border border-[#e5e7eb] bg-[#f8fafc] px-4 py-3 text-[15px] outline-none focus:border-[#84cc16] focus:ring-2 focus:ring-[#84cc16]/25"
+                  className="w-full resize-y rounded-2xl border border-line bg-paper-2 px-4 py-3 text-[15px] outline-none focus:border-line focus:ring-2 focus:ring-signal/25"
                   placeholder="What is the role, team, compensation, expectations…"
                 />
               </div>
 
               <div>
-                <label htmlFor="inst" className="mb-1.5 block text-sm font-medium text-[#1f2937]">
+                <label htmlFor="inst" className="mb-1.5 block text-sm font-medium text-ink">
                   Assignment instructions <span className="text-red-500">*</span>
                 </label>
                 <textarea
@@ -329,13 +329,13 @@ export default function PostNewJobPage() {
                   rows={8}
                   value={instructions}
                   onChange={(e) => setInstructions(e.target.value)}
-                  className="w-full resize-y rounded-2xl border border-[#e5e7eb] bg-[#f8fafc] px-4 py-3 text-[15px] outline-none focus:border-[#84cc16] focus:ring-2 focus:ring-[#84cc16]/25"
+                  className="w-full resize-y rounded-2xl border border-line bg-paper-2 px-4 py-3 text-[15px] outline-none focus:border-line focus:ring-2 focus:ring-signal/25"
                   placeholder="What must candidates build or deliver? Format, constraints, deliverables…"
                 />
               </div>
 
               <div>
-                <label htmlFor="files" className="mb-1.5 block text-sm font-medium text-[#1f2937]">
+                <label htmlFor="files" className="mb-1.5 block text-sm font-medium text-ink">
                   Task materials (optional)
                 </label>
                 <input
@@ -344,20 +344,20 @@ export default function PostNewJobPage() {
                   multiple
                   accept=".pdf,.doc,.docx,.zip,image/*"
                   onChange={(e) => setFiles(e.target.files)}
-                  className="block w-full text-sm text-[#6b7280] file:mr-4 file:rounded-xl file:border-0 file:bg-[#ecfccb] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-[#365314]"
+                  className="block w-full text-sm text-ink-3 file:mr-4 file:rounded-xl file:border-0 file:bg-signal-wash file:px-4 file:py-2 file:text-sm file:font-semibold file:text-moss"
                 />
-                <p className="mt-1 text-xs text-[#9ca3af]">PDF, DOC/DOCX, ZIP, or images — up to 3 files, 10MB each</p>
+                <p className="mt-1 text-xs text-ink-4">PDF, DOC/DOCX, ZIP, or images — up to 3 files, 10MB each</p>
               </div>
 
               {message && (
-                <p className={`rounded-2xl px-4 py-3 text-sm ${message.type === 'ok' ? 'bg-[#f7fee7] text-[#365314]' : 'bg-red-50 text-red-700'}`}>
+                <p className={`rounded-2xl px-4 py-3 text-sm ${message.type === 'ok' ? 'bg-signal-wash text-moss' : 'bg-red-50 text-red-700'}`}>
                   {message.text}
                 </p>
               )}
 
               <button
                 type="submit"
-                className="inline-flex items-center gap-2 rounded-2xl bg-[#84cc16] px-8 py-3.5 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(132,204,22,0.35)] hover:bg-[#65a30d]"
+                className="inline-flex items-center gap-2 rounded-2xl bg-signal px-8 py-3.5 text-sm font-semibold text-ink shadow-sm hover:bg-signal-hover"
               >
                 Next: Assessment rubric
                 <ArrowRight className="h-4 w-4" aria-hidden />
@@ -370,15 +370,15 @@ export default function PostNewJobPage() {
         {step === 2 && (
           <div className="space-y-5">
             {/* Guidance banner */}
-            <div className="rounded-2xl border border-[#d9f99d] bg-[#f7fee7] p-5">
+            <div className="rounded-2xl border border-line bg-signal-wash p-5">
               <div className="flex gap-3">
-                <Info className="mt-0.5 h-5 w-5 shrink-0 text-[#65a30d]" aria-hidden />
-                <div className="text-sm text-[#365314]">
+                <Info className="mt-0.5 h-5 w-5 shrink-0 text-moss" aria-hidden />
+                <div className="text-sm text-moss">
                   <p className="font-semibold">Rubric guidelines — required reading</p>
                   <ul className="mt-2 list-disc space-y-1 pl-4">
                     <li>All question marks must sum to exactly <strong>100</strong>.</li>
                     <li>Write <strong>specific</strong> scoring criteria — what earns full marks, partial marks, and zero. The AI evaluates candidates strictly against these criteria.</li>
-                    <li>Do not write vague criteria like "good understanding". Instead: "Full marks if candidate implements X, partial if Y is missing, zero if Z".</li>
+                    <li>Do not write vague criteria like &quot;good understanding&quot;. Instead: &quot;Full marks if candidate implements X, partial if Y is missing, zero if Z&quot;.</li>
                     <li>Each question should test a distinct, measurable deliverable.</li>
                   </ul>
                 </div>
@@ -389,28 +389,28 @@ export default function PostNewJobPage() {
               {questions.map((q, idx) => (
                 <div
                   key={idx}
-                  className="rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm"
+                  className="rounded-2xl border border-line bg-white p-5 shadow-sm"
                 >
                   <div className="mb-4 flex items-center justify-between">
-                    <span className="text-sm font-bold text-[#1f2937]">Question {q.order}</span>
+                    <span className="text-sm font-bold text-ink">Question {q.order}</span>
                     <div className="flex items-center gap-3">
                       <div className="flex items-center gap-2">
-                        <label className="text-xs font-medium text-[#6b7280]">Max marks</label>
-                        <input
+                        <label htmlFor={`marks-${idx}`} className="text-xs font-medium text-ink-3">Max marks</label>
+                        <input id={`marks-${idx}`}
                           type="number"
                           min={1}
                           max={100}
                           required
                           value={q.maxMarks || ''}
                           onChange={(e) => updateQuestion(idx, 'maxMarks', parseInt(e.target.value) || 0)}
-                          className="w-20 rounded-xl border border-[#e5e7eb] bg-[#f8fafc] px-3 py-1.5 text-sm text-center outline-none focus:border-[#84cc16]"
+                          className="w-20 rounded-xl border border-line bg-paper-2 px-3 py-1.5 text-sm text-center outline-none focus:border-line"
                         />
                       </div>
                       {questions.length > 1 && (
                         <button
                           type="button"
                           onClick={() => removeQuestion(idx)}
-                          className="rounded-lg p-1.5 text-[#9ca3af] hover:bg-red-50 hover:text-red-600"
+                          className="rounded-lg p-1.5 text-ink-4 hover:bg-red-50 hover:text-red-600"
                         >
                           <Trash2 className="h-4 w-4" aria-hidden />
                         </button>
@@ -420,28 +420,28 @@ export default function PostNewJobPage() {
 
                   <div className="space-y-4">
                     <div>
-                      <label className="mb-1.5 block text-xs font-medium text-[#6b7280]">
+                      <label htmlFor={`question-${idx}`} className="mb-1.5 block text-xs font-medium text-ink-3">
                         Question / deliverable <span className="text-red-500">*</span>
                       </label>
-                      <textarea
+                      <textarea id={`question-${idx}`}
                         required
                         rows={3}
                         value={q.questionText}
                         onChange={(e) => updateQuestion(idx, 'questionText', e.target.value)}
-                        className="w-full resize-y rounded-xl border border-[#e5e7eb] bg-[#f8fafc] px-3 py-2 text-sm outline-none focus:border-[#84cc16]"
+                        className="w-full resize-y rounded-xl border border-line bg-paper-2 px-3 py-2 text-sm outline-none focus:border-line"
                         placeholder="What must the candidate demonstrate or deliver for this question?"
                       />
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-xs font-medium text-[#6b7280]">
+                      <label htmlFor={`criteria-${idx}`} className="mb-1.5 block text-xs font-medium text-ink-3">
                         Scoring criteria <span className="text-red-500">*</span>
                       </label>
-                      <textarea
+                      <textarea id={`criteria-${idx}`}
                         required
                         rows={4}
                         value={q.scoringCriteria}
                         onChange={(e) => updateQuestion(idx, 'scoringCriteria', e.target.value)}
-                        className="w-full resize-y rounded-xl border border-[#e5e7eb] bg-[#f8fafc] px-3 py-2 text-sm outline-none focus:border-[#84cc16]"
+                        className="w-full resize-y rounded-xl border border-line bg-paper-2 px-3 py-2 text-sm outline-none focus:border-line"
                         placeholder="Full marks if… Partial marks if… Zero if… (Be specific — AI uses this verbatim)"
                       />
                     </div>
@@ -453,7 +453,7 @@ export default function PostNewJobPage() {
               <div
                 className={`flex items-center justify-between rounded-xl px-4 py-3 text-sm font-semibold ${
                   marksOk
-                    ? 'bg-[#f7fee7] text-[#365314]'
+                    ? 'bg-signal-wash text-moss'
                     : 'bg-amber-50 text-amber-800'
                 }`}
               >
@@ -470,7 +470,7 @@ export default function PostNewJobPage() {
                 <button
                   type="button"
                   onClick={addQuestion}
-                  className="inline-flex items-center gap-2 rounded-xl border border-dashed border-[#d9f99d] bg-[#f7fee7]/60 px-4 py-2.5 text-sm font-semibold text-[#65a30d] hover:bg-[#f7fee7]"
+                  className="inline-flex items-center gap-2 rounded-xl border border-dashed border-line bg-signal-wash/60 px-4 py-2.5 text-sm font-semibold text-moss hover:bg-signal-wash"
                 >
                   <Plus className="h-4 w-4" aria-hidden />
                   Add question
@@ -478,7 +478,7 @@ export default function PostNewJobPage() {
               )}
 
               {message && (
-                <p className={`rounded-2xl px-4 py-3 text-sm ${message.type === 'ok' ? 'bg-[#f7fee7] text-[#365314]' : 'bg-red-50 text-red-700'}`}>
+                <p className={`rounded-2xl px-4 py-3 text-sm ${message.type === 'ok' ? 'bg-signal-wash text-moss' : 'bg-red-50 text-red-700'}`}>
                   {message.text}
                 </p>
               )}
@@ -487,14 +487,14 @@ export default function PostNewJobPage() {
                 <button
                   type="button"
                   onClick={() => { setStep(1); setMessage(null); }}
-                  className="rounded-2xl border border-[#e5e7eb] px-6 py-3.5 text-sm font-semibold text-[#6b7280] hover:bg-[#f9fafb]"
+                  className="rounded-2xl border border-line px-6 py-3.5 text-sm font-semibold text-ink-3 hover:bg-paper-2"
                 >
                   ← Back
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || !marksOk}
-                  className="rounded-2xl bg-[#84cc16] px-8 py-3.5 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(132,204,22,0.35)] hover:bg-[#65a30d] disabled:opacity-50"
+                  className="rounded-2xl bg-signal px-8 py-3.5 text-sm font-semibold text-ink shadow-sm hover:bg-signal-hover disabled:opacity-50"
                 >
                   {submitting ? 'Publishing…' : 'Publish job'}
                 </button>

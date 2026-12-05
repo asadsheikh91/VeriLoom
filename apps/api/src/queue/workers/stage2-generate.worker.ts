@@ -1,10 +1,12 @@
 import type PgBoss from 'pg-boss';
 import { prisma } from '../../db/prisma';
+import { config } from '../../config';
 import { aiService } from '../../modules/ai/ai.service';
 import { jobEvaluationsRepository } from '../../modules/job-evaluations/job-evaluations.repository';
 import { logger } from '../../utils/logger';
 import {
   JOB_NAMES,
+  deadLetterQueue,
   type Stage2GeneratePayload
 } from '../queue';
 
@@ -14,8 +16,9 @@ const MAX_AUTO_APPROVE_THRESHOLD = 3; // manually review first 3 per job posting
 export const registerStage2GenerateWorker = (boss: PgBoss): void => {
   void boss.work<Stage2GeneratePayload>(
     JOB_NAMES.STAGE2_GENERATE,
-    { teamSize: 5, teamConcurrency: 5 },
-    async (job) => {
+    { pollingIntervalSeconds: 2 },
+    async ([job]) => {
+      if (!job) return;
       const { jobEvaluationId } = job.data;
       const log = logger.child({ jobEvaluationId, pgBossJobId: job.id });
 
@@ -87,7 +90,7 @@ export const registerStage2GenerateWorker = (boss: PgBoss): void => {
           jobPosting.id
         );
 
-        if (manuallyReviewedCount >= MAX_AUTO_APPROVE_THRESHOLD) {
+        if (config.stage2AutoApprove || manuallyReviewedCount >= MAX_AUTO_APPROVE_THRESHOLD) {
           // Find a system admin to use as the approver (or use null for auto-approve)
           const adminUser = await prisma.user.findFirst({ where: { role: 'ADMIN' } });
           const adminId = adminUser?.id ?? 'auto';
@@ -110,16 +113,16 @@ export const registerStage2GenerateWorker = (boss: PgBoss): void => {
     }
   );
 
-  // Handle exhausted jobs (all retries failed)
-  void boss.onComplete(JOB_NAMES.STAGE2_GENERATE, async (job) => {
-    if (job.data.state === 'failed') {
-      const payload = job.data.request?.data as Stage2GeneratePayload | undefined;
-      if (!payload?.jobEvaluationId) return;
-
+  // Jobs that exhausted every retry arrive on the dead-letter queue.
+  void boss.work<Stage2GeneratePayload>(
+    deadLetterQueue(JOB_NAMES.STAGE2_GENERATE),
+    { pollingIntervalSeconds: 5 },
+    async ([job]) => {
+      if (!job?.data.jobEvaluationId) return;
       logger.warn(
-        { jobEvaluationId: payload.jobEvaluationId },
+        { jobEvaluationId: job.data.jobEvaluationId },
         'Stage 2 question generation failed after all retries — evaluation stuck at PENDING'
       );
     }
-  });
+  );
 };

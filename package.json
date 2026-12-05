@@ -7,6 +7,11 @@
     "dev": "pnpm --parallel --filter @veriloom/api --filter @veriloom/web run dev",
     "dev:web": "pnpm -C apps/web dev",
     "dev:api": "pnpm -C apps/api dev",
+    "db:up": "docker compose up -d --wait",
+    "db:setup": "pnpm db:up && pnpm -C apps/api db:deploy && pnpm -C apps/api db:seed",
+    "speech:setup": "python -m venv %USERPROFILE%\\venvs\\veriloom-speech && %USERPROFILE%\\venvs\\veriloom-speech\\Scripts\\python.exe -m pip install -r services/speech/requirements.txt",
+    "speech": "%USERPROFILE%\\venvs\\veriloom-speech\\Scripts\\python.exe services/speech/server.py",
+    "speech:test": "%USERPROFILE%\\venvs\\veriloom-speech\\Scripts\\python.exe services/speech/selftest.py",
     "build": "pnpm -r build",
     "lint": "pnpm -r lint",
     "test": "pnpm -r test"

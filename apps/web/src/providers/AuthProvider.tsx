@@ -15,6 +15,14 @@ import { ROUTES } from '@veriloom/shared-config';
 import type { UserRole } from '@veriloom/shared-types';
 import { ApiClientError, apiRequest } from '@/lib/api-client';
 import { AuthLoadingScreen } from '@/components/ui/AuthLoadingScreen';
+import { DemoSwitcher } from '@/components/demo/demo-ui';
+import {
+  DEMO_MODE,
+  demoToken,
+  readStoredPersona,
+  storePersona,
+  type DemoPersonaId,
+} from '@/lib/demo';
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -54,7 +62,7 @@ const TOKEN_REFRESH_MS = 50_000;
 /*  Provider                                                           */
 /* ------------------------------------------------------------------ */
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+function ClerkAuthProvider({ children }: { children: ReactNode }) {
   const { isLoaded, isSignedIn, signOut, getToken } = useClerkAuth();
 
   /*
@@ -206,6 +214,68 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     </AuthContext.Provider>
   );
 }
+
+/* ------------------------------------------------------------------ */
+/*  Demo provider (NEXT_PUBLIC_DEMO_MODE=true) — no Clerk              */
+/* ------------------------------------------------------------------ */
+
+function DemoAuthProvider({ children }: { children: ReactNode }) {
+  const [persona, setPersona] = useState<DemoPersonaId | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [bootstrapped, setBootstrapped] = useState(false);
+
+  const load = useCallback(async (p: DemoPersonaId): Promise<boolean> => {
+    try {
+      const res = await apiRequest<AuthUser>('/api/auth/me', { token: demoToken(p) });
+      setUser(res.data);
+      return true;
+    } catch {
+      setUser(null);
+      return false;
+    }
+  }, []);
+
+  useEffect(() => {
+    const stored = readStoredPersona();
+    setPersona(stored);
+    if (!stored) {
+      setBootstrapped(true);
+      return;
+    }
+    void load(stored).finally(() => setBootstrapped(true));
+  }, [load]);
+
+  const refreshMe = useCallback(async (): Promise<string | null> => {
+    if (!persona) return null;
+    return (await load(persona)) ? demoToken(persona) : null;
+  }, [persona, load]);
+
+  const logout = useCallback(() => {
+    storePersona(null);
+    window.location.assign(ROUTES.login);
+  }, []);
+
+  const token = persona ? demoToken(persona) : null;
+  const value = useMemo<AuthContextValue>(
+    () => ({ user, token, isLoading: !bootstrapped, logout, refreshMe }),
+    [user, token, bootstrapped, logout, refreshMe],
+  );
+
+  return (
+    <AuthContext.Provider value={value}>
+      {bootstrapped ? (
+        <>
+          {children}
+          <DemoSwitcher current={persona} />
+        </>
+      ) : (
+        <AuthLoadingScreen />
+      )}
+    </AuthContext.Provider>
+  );
+}
+
+export const AuthProvider = DEMO_MODE ? DemoAuthProvider : ClerkAuthProvider;
 
 /* ------------------------------------------------------------------ */
 /*  Hook                                                               */

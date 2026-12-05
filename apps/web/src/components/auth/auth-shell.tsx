@@ -1,7 +1,6 @@
 import Link from 'next/link';
-import { ShieldCheck } from 'lucide-react';
 import { ROUTES } from '@veriloom/shared-config';
-import { authColors } from '@/lib/auth-theme';
+import { Logo } from '@/components/brand/Logo';
 
 type AuthShellProps = {
   title: string;
@@ -10,82 +9,29 @@ type AuthShellProps = {
   footerLinkText: string;
   footerHref: string;
   children: React.ReactNode;
+  /** Kept for call-site compatibility; the redesigned shell intentionally has no decoration. */
   decorations?: React.ReactNode;
 };
 
-export function AuthShell({
-  title,
-  subtitle,
-  footerText,
-  footerLinkText,
-  footerHref,
-  children,
-  decorations,
-}: AuthShellProps) {
+export function AuthShell({ title, subtitle, footerText, footerLinkText, footerHref, children }: AuthShellProps) {
   return (
-    <div className="relative mx-auto w-full max-w-[520px]">
-      {decorations}
+    <div className="w-full border border-line bg-paper-2 p-8 shadow-xl sm:p-10">
+      <header>
+        <Link href={ROUTES.home} aria-label="Veriloom home" className="inline-block">
+          <Logo size="md" />
+        </Link>
+        <h1 className="mt-8 font-display text-[44px] leading-[0.98] tracking-tightest text-ink">{title}</h1>
+        <p className="mt-3 max-w-sm text-[15px] leading-relaxed text-ink-2">{subtitle}</p>
+      </header>
 
-      <div
-        className="relative rounded-[28px] border border-black/[0.06] bg-white p-8 shadow-[0_20px_50px_rgba(0,0,0,0.10)] sm:p-10"
-        style={{ color: authColors.text }}
-      >
-        <div
-          className="pointer-events-none absolute right-6 top-20 h-14 w-20 rounded-xl border-2 border-dashed opacity-[0.12]"
-          style={{ borderColor: authColors.primary }}
-          aria-hidden
-        />
-        <div
-          className="pointer-events-none absolute bottom-24 left-5 h-10 w-14 rounded-lg opacity-[0.08]"
-          style={{ backgroundColor: authColors.primary }}
-          aria-hidden
-        />
+      <div className="mt-8 flex justify-center border-t border-line pt-8">{children}</div>
 
-        <header className="flex flex-col items-center text-center">
-          <Link
-            href={ROUTES.home}
-            className="mb-6 flex flex-col items-center gap-2 transition-opacity hover:opacity-90"
-          >
-            <div
-              className="flex h-14 w-14 items-center justify-center rounded-2xl shadow-md"
-              style={{ backgroundColor: authColors.primary, color: '#ffffff' }}
-            >
-              <ShieldCheck className="h-8 w-8" aria-hidden />
-            </div>
-
-            <span
-              className="text-xl font-bold tracking-tight"
-              style={{ color: authColors.text }}
-            >
-              VeriLoom
-            </span>
-          </Link>
-
-          <h1 className="text-2xl font-bold tracking-tight sm:text-[1.75rem]">
-            {title}
-          </h1>
-
-          <p
-            className="mt-2 max-w-sm text-[15px] leading-relaxed"
-            style={{ color: authColors.subtext }}
-          >
-            {subtitle}
-          </p>
-        </header>
-
-        <div className="mt-8 flex justify-center">{children}</div>
-
-        <p className="mt-8 text-center text-sm" style={{ color: authColors.subtext }}>
-          {footerText}{' '}
-          <Link
-            href={footerHref}
-            className="font-semibold transition hover:underline"
-            style={{ color: authColors.primary }}
-          >
-            {footerLinkText}
-          </Link>
-        </p>
-      </div>
+      <p className="mt-8 text-center text-[12.5px] font-medium text-ink-3">
+        {footerText}{' '}
+        <Link href={footerHref} className="text-ink underline underline-offset-4 hover:text-moss">
+          {footerLinkText}
+        </Link>
+      </p>
     </div>
   );
 }

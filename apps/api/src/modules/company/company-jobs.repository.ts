@@ -3,6 +3,9 @@ import { prisma } from '../../db/prisma';
 
 export const QUALIFIED_SCORE_THRESHOLD = 70;
 
+/** Postings may have no skill track; this all-zero UUID matches no real track, so track-scoped stats are empty. */
+const NO_TRACK_ID = '00000000-0000-0000-0000-000000000000';
+
 const jobIncludePublic = {
   track: { select: { id: true, title: true, slug: true } },
   attachments: { orderBy: { createdAt: 'asc' as const } },
@@ -280,21 +283,21 @@ export const companyJobsRepository = {
     });
   },
 
-  countSubmissionsInJobScope: (job: { trackId: string; createdAt: Date }) => {
+  countSubmissionsInJobScope: (job: { trackId: string | null; createdAt: Date }) => {
     return prisma.submission.count({
       where: {
-        task: { trackId: job.trackId },
+        task: { trackId: job.trackId ?? NO_TRACK_ID },
         createdAt: { gte: job.createdAt }
       }
     });
   },
 
-  listCompletedEvaluationsInJobScope: (job: { trackId: string; createdAt: Date }) => {
+  listCompletedEvaluationsInJobScope: (job: { trackId: string | null; createdAt: Date }) => {
     return prisma.evaluation.findMany({
       where: {
         status: 'COMPLETED',
         submission: {
-          task: { trackId: job.trackId },
+          task: { trackId: job.trackId ?? NO_TRACK_ID },
           createdAt: { gte: job.createdAt }
         }
       },

@@ -4,6 +4,14 @@ export default {
   theme: {
     extend: {
       colors: {
+        /* ── Veriloom palette: cool neutral surfaces, near-black ink, lime as the accent ── */
+        ink: { DEFAULT: '#12150D', 2: '#3B4236', 3: '#6B7266', 4: '#A0A69B' },
+        paper: { DEFAULT: '#F5F6F4', 2: '#FFFFFF', 3: '#ECEEEA' },
+        line: { DEFAULT: '#E4E7E1', strong: '#CDD2C8' },
+        signal: { DEFAULT: '#C6F135', hover: '#B6E321', wash: '#F2FADB' },
+        moss: { DEFAULT: '#3F6B12', 2: '#5A8A1E' },
+
+        /* ── Legacy semantic tokens (remapped in globals.css) ─ */
         surface: 'var(--surface)',
         elevated: 'var(--elevated)',
         'muted-bg': 'var(--muted-bg)',
@@ -41,37 +49,40 @@ export default {
         danger: 'var(--danger)',
         progress: 'var(--progress)',
         ring: 'var(--ring)',
-        /* Decorative accents (landing mockups) — stable across modes */
-        skill: {
-          glow: '#dfff9a',
-          bar: '#bde973',
-          leaf: '#ddf4a5',
-          leafinner: '#f8ffe9',
-          dot: '#cae98a',
-          bar1: '#c0e277',
-          bar2: '#d4ee9f',
-          card: '#eaf8c9',
-          cardinner: '#ffffff',
-          dot2: '#d6eea0',
-          bar3: '#c8e587',
-          bar4: '#e4f5bf',
-          gradient1: '#f5ffd8',
-          gradient2: '#f5ffd8',
-        },
       },
       fontFamily: {
         sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+        /* Headings use the UI sans (semibold, tight). The serif is reserved for the logo wordmark only. */
+        display: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+        logo: ['var(--font-display)', 'Georgia', 'serif'],
+        mono: ['var(--font-mono)', 'ui-monospace', 'monospace'],
       },
+      /* Soft, low elevation. */
       boxShadow: {
-        brand: '0 10px 20px rgba(122, 201, 67, 0.25)',
-        card: '0 20px 40px rgba(0, 0, 0, 0.08)',
-        float: '0 20px 40px rgba(0, 0, 0, 0.08)',
-        mock: '0 16px 30px rgba(122, 201, 67, 0.18)',
-        panel: '0 30px 60px rgba(0, 0, 0, 0.1)',
+        sm: '0 1px 2px rgba(18, 21, 13, 0.06)',
+        DEFAULT: '0 1px 2px rgba(18, 21, 13, 0.06)',
+        md: '0 2px 8px -1px rgba(18, 21, 13, 0.07), 0 1px 2px rgba(18, 21, 13, 0.04)',
+        lg: '0 10px 24px -8px rgba(18, 21, 13, 0.12)',
+        xl: '0 18px 40px -14px rgba(18, 21, 13, 0.16)',
+        '2xl': '0 28px 60px -20px rgba(18, 21, 13, 0.22)',
+        brand: '0 1px 2px rgba(18, 21, 13, 0.14)',
+        card: '0 1px 2px rgba(18, 21, 13, 0.06)',
+        float: '0 2px 8px -1px rgba(18, 21, 13, 0.07)',
+        mock: '0 1px 2px rgba(18, 21, 13, 0.06)',
+        panel: '0 10px 24px -8px rgba(18, 21, 13, 0.12)',
+        stamp: '0 28px 60px -20px rgba(18, 21, 13, 0.25)',
       },
       borderRadius: {
-        shell: '1.5rem',
-        '4xl': '2rem',
+        md: '6px',
+        lg: '8px',
+        xl: '12px',
+        '2xl': '16px',
+        '3xl': '20px',
+        '4xl': '28px',
+        shell: '16px',
+      },
+      letterSpacing: {
+        tightest: '-0.035em',
       },
     },
   },
