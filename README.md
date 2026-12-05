@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/media/veriloom-demo.mp4"><b>▶ Watch the demo (2 min, with sound)</b></a>
+  <a href="https://github.com/asadsheikh91/VeriLoom/raw/main/docs/media/veriloom-demo.mp4"><b>▶ Full demo with sound (2 min, 8 MB download)</b></a>
   &nbsp;·&nbsp;
   <a href="#run-it-locally">Run it locally</a>
   &nbsp;·&nbsp;
@@ -18,11 +18,11 @@
 </p>
 
 <p align="center">
-  <a href="docs/media/veriloom-demo.mp4">
+  <a href="https://github.com/asadsheikh91/VeriLoom/raw/main/docs/media/veriloom-demo.mp4">
     <img src="docs/media/preview.gif" alt="Preview: the AI interviewer asks about the submitted code, follows up, and the hiring manager sees a scored, ranked shortlist." width="100%">
   </a>
   <br>
-  <sub>Silent preview. Click it for the full video.</sub>
+  <sub>Silent preview. Click it to download the full video with sound.</sub>
 </p>
 
 > **About the video.** The candidate is me. The interview answers were scripted after a practice run, and every voice is AI-generated. The rest of the shortlist is seeded sample data, sign-in is switched off, and the footage is edited. The code review, interview questions, transcription and scores are real output from the app. The repository it reviews is public: [weather-dashboard-demo](https://github.com/asadsheikh91/weather-dashboard-demo), with its tests deliberately missing.
